@@ -1,9 +1,11 @@
 'use client';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { createClient } from '@/lib/supabase/client';
 
 export function useUser() {
   const { user, session, loading } = useAuth();
+  const supabase = createClient();
 
   const getDisplayName = () => {
     if (user?.user_metadata?.full_name) {
@@ -34,7 +36,8 @@ export function useUser() {
     initials: getInitials(),
     avatarUrl: user?.user_metadata?.avatar_url ?? null,
     signOut: async () => {
-      window.location.href = '/auth/logout';
+      await supabase.auth.signOut();
+      window.location.href = '/login';
     },
   };
 }
