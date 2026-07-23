@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { ROUTES } from '@/constants/routes';
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -36,7 +37,7 @@ export async function updateSession(request: NextRequest) {
   const isLogoutPage = request.nextUrl.pathname.startsWith('/auth/logout');
 
   const isAuthPage =
-    request.nextUrl.pathname.startsWith('/login') ||
+    request.nextUrl.pathname.startsWith(ROUTES.login) ||
     request.nextUrl.pathname.startsWith('/signup') ||
     request.nextUrl.pathname.startsWith('/forgot-password') ||
     request.nextUrl.pathname.startsWith('/reset-password') ||
@@ -45,13 +46,13 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isAuthPage && !isLogoutPage) {
     const url = request.nextUrl.clone();
-    url.pathname = '/login';
+    url.pathname = ROUTES.login;
     return NextResponse.redirect(url);
   }
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
-    url.pathname = '/dashboard';
+    url.pathname = ROUTES.dashboard;
     return NextResponse.redirect(url);
   }
 

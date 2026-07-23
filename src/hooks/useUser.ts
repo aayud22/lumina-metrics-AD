@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext';
 import { createClient } from '@/lib/supabase/client';
+import { ROUTES } from '@/constants/routes';
 
 export function useUser() {
   const { user, session, loading } = useAuth();
@@ -37,7 +38,7 @@ export function useUser() {
     avatarUrl: user?.user_metadata?.avatar_url ?? null,
     signOut: async () => {
       await supabase.auth.signOut();
-      window.location.href = '/login';
+      window.location.href = ROUTES.login;
     },
   };
 }

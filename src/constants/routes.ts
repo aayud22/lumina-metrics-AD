@@ -1,0 +1,43 @@
+export const ROUTES = {
+  home: '/',
+  login: '/login',
+  dashboard: '/dashboard',
+  stripeSuccess: '/dashboard/stripe-success',
+  messages: '/messages',
+  sessions: '/sessions',
+  earnings: '/earnings',
+  profile: {
+    base: '/profile',
+    analytics: '/profile/analytics',
+    introVideo: '/profile/intro-video',
+    certifications: '/profile/certifications',
+    availability: '/profile/availability',
+    settings: '/profile/settings',
+    rateAndPackages: '/profile/rate-and-packages',
+    help: '/profile/help',
+    handbook: '/profile/handbook',
+    coachingLocations: '/profile/coaching-locations',
+  },
+  clients: '/clients',
+  notifications: '/notifications',
+  discovery: '/discovery',
+  admin: {
+    base: '/admin',
+    dashboard: '/admin/dashboard',
+    coaches: '/admin/coaches',
+    pendingCoaches: '/admin/pending-coaches',
+    users: '/admin/users',
+    packages: '/admin/packages',
+    packagesCreate: '/admin/packages/create',
+    revenue: '/admin/revenue',
+    sessions: '/admin/sessions',
+    discoveryCall: '/admin/discovery-call',
+    reports: '/admin/reports',
+  },
+  external: {
+    privacyPolicy: 'https://growo.me/privacy',
+    termsOfService: 'https://growo.me/terms',
+  },
+} as const;
+
+export type Routes = typeof ROUTES;
