@@ -4,6 +4,7 @@ import { Draggable } from '@hello-pangea/dnd';
 import { ProjectItem } from '@/types/project.types';
 import { getStatusBadgeVariant } from './projectHelpers';
 import { Avatar, AvatarFallback, Badge, Progress } from '@/components/ui';
+import { ROUTES } from '@/constants/routes';
 
 interface ProjectCardProps {
   project: ProjectItem;
@@ -20,7 +21,7 @@ export const ProjectCard = ({ project, index }: ProjectCardProps) => {
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          onClick={() => router.push(`/dashboard/projects/${project.id}`)}
+          onClick={() => router.push(`${ROUTES.dashboard}/projects/${project.id}`)}
           className={`group bg-card rounded-xl p-5 shadow-sm border ${
             snapshot.isDragging
               ? 'border-primary/50 shadow-lg shadow-primary/10 rotate-2'

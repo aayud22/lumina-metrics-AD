@@ -1,6 +1,10 @@
 export const ROUTES = {
   home: '/',
   login: '/login',
+  signup: '/signup',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  verifyOtp: '/verify-otp',
   dashboard: '/dashboard',
   stripeSuccess: '/dashboard/stripe-success',
   messages: '/messages',

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { ROUTES } from '@/constants/routes';
 
 export default async function Home() {
   const supabase = await createClient();
@@ -8,8 +9,8 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect('/dashboard');
+    redirect(ROUTES.dashboard);
   } else {
-    redirect('/login');
+    redirect(ROUTES.login);
   }
 }

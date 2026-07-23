@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Eye, EyeOff, BarChart3, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ROUTES } from '@/constants/routes';
 
 const resetPasswordSchema = z
   .object({
@@ -62,7 +63,7 @@ export default function ResetPasswordPage() {
 
     setSuccess(true);
     setLoading(false);
-    setTimeout(() => router.push('/dashboard'), 3000);
+    setTimeout(() => router.push(ROUTES.dashboard), 3000);
   };
 
   if (success) {
@@ -215,7 +216,7 @@ export default function ResetPasswordPage() {
         </form>
 
         <Link
-          href="/login"
+          href={ROUTES.login}
           className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           Back to sign in

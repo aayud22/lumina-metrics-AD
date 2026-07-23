@@ -18,6 +18,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { NotificationsDropdown, CommandMenu } from '.';
 import { sidebarNavItems } from '@/constants/navigation';
 import { useUser } from '@/hooks/useUser';
+import { ROUTES } from '@/constants/routes';
 import { Search, Sun, Moon, User, Settings, LogOut } from 'lucide-react';
 
 export const Header = () => {
@@ -48,8 +49,8 @@ export const Header = () => {
 
   // Find current page title based on pathname
   const currentNavItem = sidebarNavItems.find((item) =>
-    item.href === '/dashboard'
-      ? pathname === '/dashboard'
+    item.href === ROUTES.dashboard
+      ? pathname === ROUTES.dashboard
       : pathname.startsWith(item.href)
   );
 
@@ -150,14 +151,14 @@ export const Header = () => {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => router.push('/dashboard/settings')}
+              onClick={() => router.push(ROUTES.profile.settings)}
             >
               <User className="mr-2 h-4 w-4" />
               <span>Profile / Account</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => router.push('/dashboard/settings')}
+              onClick={() => router.push(ROUTES.profile.settings)}
             >
               <Settings className="mr-2 h-4 w-4" />
               <span>Settings</span>

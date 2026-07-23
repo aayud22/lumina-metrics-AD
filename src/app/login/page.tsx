@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Eye, EyeOff, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ROUTES } from '@/constants/routes';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -49,7 +50,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push('/dashboard');
+    router.push(ROUTES.dashboard);
     router.refresh();
   };
 
@@ -234,7 +235,7 @@ export default function LoginPage() {
                   Password
                 </Label>
                 <Link
-                  href="/forgot-password"
+                  href={ROUTES.forgotPassword}
                   className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                 >
                   Forgot password?
@@ -286,7 +287,7 @@ export default function LoginPage() {
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
             <Link
-              href="/signup"
+              href={ROUTES.signup}
               className="font-medium text-primary hover:text-primary/80 transition-colors"
             >
               Sign up for free

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Eye, EyeOff, BarChart3, Check } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
 
 const signupSchema = z
   .object({
@@ -122,7 +123,7 @@ export default function SignupPage() {
               try again
             </button>
           </p>
-          <Link href="/login">
+          <Link href={ROUTES.login}>
             <Button
               variant="outline"
               size="lg"
@@ -434,7 +435,7 @@ export default function SignupPage() {
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href={ROUTES.login}
               className="font-medium text-primary hover:text-primary/80 transition-colors"
             >
               Sign in

@@ -11,6 +11,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui';
+import { ROUTES } from '@/constants/routes';
 
 const formatSegment = (segment: string) => {
   return segment
@@ -24,7 +25,7 @@ export const DynamicBreadcrumb = () => {
   const segments = pathname.split('/').filter(Boolean);
 
   // Hide breadcrumb on the root dashboard page (standard practice)
-  if (segments.length === 0 || pathname === '/dashboard') {
+  if (segments.length === 0 || pathname === ROUTES.dashboard) {
     return null;
   }
 

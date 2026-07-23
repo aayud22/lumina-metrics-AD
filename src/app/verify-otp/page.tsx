@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { Loader2, BarChart3, ArrowLeft, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ROUTES } from '@/constants/routes';
 
 function VerifyOtpForm() {
   const router = useRouter();
@@ -72,7 +73,7 @@ function VerifyOtpForm() {
 
     setVerified(true);
     setLoading(false);
-    setTimeout(() => router.push('/dashboard'), 2000);
+    setTimeout(() => router.push(ROUTES.dashboard), 2000);
   };
 
   if (verified) {
@@ -168,7 +169,7 @@ function VerifyOtpForm() {
             </button>
           </p>
           <Link
-            href="/login"
+            href={ROUTES.login}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />

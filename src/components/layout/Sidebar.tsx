@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useMobileMenu } from '@/hooks/useMobileMenu';
 import { sidebarNavItems } from '@/constants/navigation';
+import { ROUTES } from '@/constants/routes';
 
 export const Sidebar = () => {
   const pathname = usePathname();
@@ -45,7 +46,7 @@ export const Sidebar = () => {
         {/* Logo Section */}
         <div className="h-20 flex items-center px-6 border-b border-sidebar-border">
           <Link
-            href="/dashboard"
+            href={ROUTES.dashboard}
             className="flex items-center gap-3 transition-opacity hover:opacity-80"
           >
             <div className="w-10 h-10 bg-linear-to-br from-primary to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
@@ -74,8 +75,8 @@ export const Sidebar = () => {
           <nav className="space-y-1.5 mb-8">
             {sidebarNavItems.slice(0, 3).map((item) => {
               const isActive =
-                item.href === '/dashboard'
-                  ? pathname === '/dashboard'
+                item.href === ROUTES.dashboard
+                  ? pathname === ROUTES.dashboard
                   : pathname.startsWith(item.href);
 
               return (

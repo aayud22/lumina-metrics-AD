@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, ArrowLeft, BarChart3, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ROUTES } from '@/constants/routes';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -36,7 +37,7 @@ export default function ForgotPasswordPage() {
   const onSubmit = async (data: ForgotPasswordFormValues) => {
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}${ROUTES.resetPassword}`,
     });
 
     if (error) {
@@ -77,7 +78,7 @@ export default function ForgotPasswordPage() {
                 try again
               </button>
             </p>
-            <Link href="/login">
+            <Link href={ROUTES.login}>
               <Button
                 variant="outline"
                 size="lg"
@@ -149,7 +150,7 @@ export default function ForgotPasswordPage() {
         </form>
 
         <Link
-          href="/login"
+          href={ROUTES.login}
           className="flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
