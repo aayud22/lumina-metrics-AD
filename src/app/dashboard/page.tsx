@@ -8,6 +8,7 @@ import { KPICard, RevenueChart, UserGrowthChart } from '@/components/dashboard';
 import { DashboardSkeleton } from '@/components/dashboard/skeletons';
 import type { DashboardData } from '@/types';
 import { getDashboardData } from '@/lib';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const DashboardPage = () => {
   const [timeRange, setTimeRange] = useState<'Daily' | 'Weekly' | 'Monthly'>(
@@ -25,7 +26,7 @@ const DashboardPage = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/dashboard')
+    fetch(API_ENDPOINTS.dashboard)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setApiData(data);

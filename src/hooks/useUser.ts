@@ -38,7 +38,7 @@ export function useUser() {
     avatarUrl: user?.user_metadata?.avatar_url ?? null,
     signOut: async () => {
       await supabase.auth.signOut();
-      window.location.href = ROUTES.login;
+      window.location.href = ROUTES.auth.login;
     },
   };
 }

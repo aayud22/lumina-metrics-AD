@@ -12,6 +12,7 @@ import {
   AnalyticsDeviceChart,
 } from '@/components/analytics';
 import type { AnalyticsData } from '@/types';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const AnalyticsPage = () => {
   const [timeRange, setTimeRange] = useState<'Real-time' | 'Historical'>(
@@ -29,7 +30,7 @@ const AnalyticsPage = () => {
   useEffect(() => {
     async function fetchAnalytics() {
       try {
-        const res = await fetch('/api/analytics');
+        const res = await fetch(API_ENDPOINTS.analytics);
         if (res.ok) {
           const fetched = await res.json();
           setApiData(fetched);

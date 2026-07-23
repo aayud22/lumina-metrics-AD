@@ -19,6 +19,7 @@ import {
   ProjectPriority,
   Assignee,
 } from '@/types/project.types';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const ProjectsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,7 +35,7 @@ const ProjectsPage = () => {
   useEffect(() => {
     async function fetchProjects() {
       try {
-        const res = await fetch('/api/projects');
+        const res = await fetch(API_ENDPOINTS.projects.base);
         if (res.ok) {
           const data = await res.json();
           setBoardData(data);

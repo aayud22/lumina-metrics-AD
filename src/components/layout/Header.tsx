@@ -49,8 +49,8 @@ export const Header = () => {
 
   // Find current page title based on pathname
   const currentNavItem = sidebarNavItems.find((item) =>
-    item.href === ROUTES.dashboard
-      ? pathname === ROUTES.dashboard
+    item.href === ROUTES.dashboard.base
+      ? pathname === ROUTES.dashboard.base
       : pathname.startsWith(item.href)
   );
 

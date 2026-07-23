@@ -5,7 +5,7 @@ import { ROUTES } from '@/constants/routes';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? ROUTES.dashboard;
+  const next = searchParams.get('next') ?? ROUTES.dashboard.base;
 
   if (code) {
     const supabase = await createClient();

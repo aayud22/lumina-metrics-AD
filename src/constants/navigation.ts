@@ -17,12 +17,12 @@ export type NavItem = {
 };
 
 export const sidebarNavItems: NavItem[] = [
-  { name: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
-  { name: 'Analytics', href: `${ROUTES.dashboard}/analytics`, icon: BarChart3 },
-  { name: 'Projects', href: `${ROUTES.dashboard}/projects`, icon: FolderOpen },
-  { name: 'Team', href: `${ROUTES.dashboard}/team`, icon: Users },
-  { name: 'Billing', href: `${ROUTES.dashboard}/billing`, icon: CreditCard },
-  { name: 'Settings', href: `${ROUTES.dashboard}/settings`, icon: Settings },
+  { name: 'Dashboard', href: ROUTES.dashboard.base, icon: LayoutDashboard },
+  { name: 'Analytics', href: ROUTES.dashboard.analytics.base, icon: BarChart3 },
+  { name: 'Projects', href: ROUTES.dashboard.projects.base, icon: FolderOpen },
+  { name: 'Team', href: ROUTES.dashboard.team.base, icon: Users },
+  { name: 'Billing', href: ROUTES.dashboard.billing, icon: CreditCard },
+  { name: 'Settings', href: ROUTES.dashboard.settings, icon: Settings },
 ];
 
 export const commandMenuActions = [
@@ -30,26 +30,26 @@ export const commandMenuActions = [
     id: 'dashboard',
     name: 'Go to Dashboard',
     icon: LayoutDashboard,
-    href: ROUTES.dashboard,
+    href: ROUTES.dashboard.base,
   },
   {
     id: 'projects',
     name: 'Go to Projects',
     icon: FolderOpen,
-    href: `${ROUTES.dashboard}/projects`,
+    href: ROUTES.dashboard.projects.base,
   },
-  { id: 'team', name: 'Go to Team', icon: Users, href: `${ROUTES.dashboard}/team` },
+  { id: 'team', name: 'Go to Team', icon: Users, href: ROUTES.dashboard.team.base },
   {
     id: 'billing',
     name: 'Go to Billing',
     icon: CreditCard,
-    href: `${ROUTES.dashboard}/billing`,
+    href: ROUTES.dashboard.billing,
   },
   {
     id: 'settings',
     name: 'Go to Settings',
     icon: Settings,
-    href: `${ROUTES.dashboard}/settings`,
+    href: ROUTES.dashboard.settings,
   },
   {
     id: 'calc',

@@ -34,25 +34,25 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLogoutPage = request.nextUrl.pathname.startsWith('/auth/logout');
+  const isLogoutPage = request.nextUrl.pathname.startsWith(ROUTES.auth.logout);
 
   const isAuthPage =
-    request.nextUrl.pathname.startsWith(ROUTES.login) ||
-    request.nextUrl.pathname.startsWith('/signup') ||
-    request.nextUrl.pathname.startsWith('/forgot-password') ||
-    request.nextUrl.pathname.startsWith('/reset-password') ||
-    request.nextUrl.pathname.startsWith('/verify-otp') ||
+    request.nextUrl.pathname.startsWith(ROUTES.auth.login) ||
+    request.nextUrl.pathname.startsWith(ROUTES.auth.signup) ||
+    request.nextUrl.pathname.startsWith(ROUTES.auth.forgotPassword) ||
+    request.nextUrl.pathname.startsWith(ROUTES.auth.resetPassword) ||
+    request.nextUrl.pathname.startsWith(ROUTES.auth.verifyOtp) ||
     (request.nextUrl.pathname.startsWith('/auth') && !isLogoutPage);
 
   if (!user && !isAuthPage && !isLogoutPage) {
     const url = request.nextUrl.clone();
-    url.pathname = ROUTES.login;
+    url.pathname = ROUTES.auth.login;
     return NextResponse.redirect(url);
   }
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
-    url.pathname = ROUTES.dashboard;
+    url.pathname = ROUTES.dashboard.base;
     return NextResponse.redirect(url);
   }
 

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { TopPageItem } from '@/types';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import { ROUTES } from '@/constants/routes';
 
 export const TopPagesTable = ({ pages }: { pages: TopPageItem[] }) => {
   return (
@@ -14,7 +15,7 @@ export const TopPagesTable = ({ pages }: { pages: TopPageItem[] }) => {
           </h3>
         </div>
         <Link
-          href="/dashboard/analytics/performing-pages"
+          href={ROUTES.dashboard.analytics.performingPages}
           className="text-sm font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer"
         >
           View All

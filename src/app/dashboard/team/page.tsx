@@ -6,6 +6,7 @@ import { TeamMember } from '@/types/team.types';
 import { MOCK_TEAM_MEMBERS } from '@/constants/team.constants';
 import { TeamSkeleton } from '@/components/dashboard/skeletons';
 import { TeamPageHeader, TeamList, TeamSidebar } from '@/components/team';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const TeamPage = () => {
   const [members, setMembers] = useState<TeamMember[]>(MOCK_TEAM_MEMBERS);
@@ -14,7 +15,7 @@ const TeamPage = () => {
   useEffect(() => {
     async function fetchTeam() {
       try {
-        const res = await fetch('/api/team');
+        const res = await fetch(API_ENDPOINTS.team);
         if (res.ok) {
           const data = await res.json();
           if (data.members && data.members.length > 0) {

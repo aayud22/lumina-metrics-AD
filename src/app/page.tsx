@@ -9,7 +9,7 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect(ROUTES.dashboard);
+    redirect(ROUTES.dashboard.base);
   } else {
     redirect(ROUTES.login);
   }

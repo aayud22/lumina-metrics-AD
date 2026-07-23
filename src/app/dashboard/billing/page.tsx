@@ -13,6 +13,7 @@ import { Toaster } from 'react-hot-toast';
 import { MOCK_BILLING_DATA } from '@/constants/billing.constants';
 import { BillingSkeleton } from '@/components/dashboard/skeletons';
 import type { BillingDataResponse } from '@/types/billing.types';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const BillingPage = () => {
   const [billingData, setBillingData] = useState<BillingDataResponse>(MOCK_BILLING_DATA);
@@ -21,7 +22,7 @@ const BillingPage = () => {
   useEffect(() => {
     async function fetchBilling() {
       try {
-        const res = await fetch('/api/billing');
+        const res = await fetch(API_ENDPOINTS.billing);
         if (res.ok) {
           const data = await res.json();
           if (data.plan) {

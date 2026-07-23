@@ -25,7 +25,7 @@ export const DynamicBreadcrumb = () => {
   const segments = pathname.split('/').filter(Boolean);
 
   // Hide breadcrumb on the root dashboard page (standard practice)
-  if (segments.length === 0 || pathname === ROUTES.dashboard) {
+  if (segments.length === 0 || pathname === ROUTES.dashboard.base) {
     return null;
   }
 

@@ -8,6 +8,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { SettingsSkeleton } from '@/components/dashboard/skeletons';
 import { SettingsTabs } from './components/SettingsTabs';
 import { settingsSchema, SettingsFormValues, defaultSettingsValues } from './settings.schema';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const SettingsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -19,7 +20,7 @@ const SettingsPage = () => {
   useEffect(() => {
     async function fetchProfile() {
       try {
-        const res = await fetch('/api/profile');
+        const res = await fetch(API_ENDPOINTS.profile);
         if (res.ok) {
           const data = await res.json();
           methods.reset({
@@ -54,7 +55,7 @@ const SettingsPage = () => {
 
   const onSubmit = async (data: SettingsFormValues) => {
     try {
-      const res = await fetch('/api/profile', {
+      const res = await fetch(API_ENDPOINTS.profile, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

@@ -5,13 +5,13 @@ import * as z from "zod";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { useForm } from "react-hook-form";
+import { ROUTES } from "@/constants/routes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Eye, EyeOff, BarChart3, Check } from "lucide-react";
-import { ROUTES } from "@/constants/routes";
 
 const signupSchema = z
   .object({

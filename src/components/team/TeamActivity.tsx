@@ -3,6 +3,7 @@ import { History } from 'lucide-react';
 import { Card, Button } from '@/components/ui';
 import { getActivityIcon, getIconBg } from '@/lib/utils';
 import { MOCK_TEAM_ACTIVITY } from '@/constants/team.constants';
+import { ROUTES } from '@/constants/routes';
 
 export const TeamActivity: React.FC = () => {
 
@@ -32,7 +33,7 @@ export const TeamActivity: React.FC = () => {
         ))}
       </div>
       
-      <Link href="/dashboard/team/activity" className="block mt-6">
+      <Link href={ROUTES.dashboard.team.activity} className="block mt-6">
           <Button variant="outline" className="w-full h-10 py-2.5 text-xs font-semibold text-foreground bg-muted/30 hover:bg-muted/50 border border-border rounded-lg transition-colors">
           View All Activity
         </Button>

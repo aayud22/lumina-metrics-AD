@@ -50,7 +50,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push(ROUTES.dashboard);
+    router.push(ROUTES.dashboard.base);
     router.refresh();
   };
 

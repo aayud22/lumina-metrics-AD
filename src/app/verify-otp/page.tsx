@@ -73,7 +73,7 @@ function VerifyOtpForm() {
 
     setVerified(true);
     setLoading(false);
-    setTimeout(() => router.push(ROUTES.dashboard), 2000);
+    setTimeout(() => router.push(ROUTES.dashboard.base), 2000);
   };
 
   if (verified) {

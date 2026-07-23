@@ -21,7 +21,7 @@ export const ProjectCard = ({ project, index }: ProjectCardProps) => {
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          onClick={() => router.push(`${ROUTES.dashboard}/projects/${project.id}`)}
+          onClick={() => router.push(ROUTES.dashboard.projects.detail(project.id))}
           className={`group bg-card rounded-xl p-5 shadow-sm border ${
             snapshot.isDragging
               ? 'border-primary/50 shadow-lg shadow-primary/10 rotate-2'

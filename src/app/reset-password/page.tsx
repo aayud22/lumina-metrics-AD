@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
 
     setSuccess(true);
     setLoading(false);
-    setTimeout(() => router.push(ROUTES.dashboard), 3000);
+    setTimeout(() => router.push(ROUTES.dashboard.base), 3000);
   };
 
   if (success) {
