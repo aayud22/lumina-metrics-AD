@@ -9,6 +9,7 @@ import { Plus } from 'lucide-react';
 import { ProjectColumn } from './ProjectColumn';
 import { Button, Input } from '@/components/ui';
 import { DragDropContext, DropResult } from '@hello-pangea/dnd';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 interface ProjectBoardProps {
   data: ProjectBoardData;
@@ -95,6 +96,15 @@ export const ProjectBoard = ({
         [newFinishColumn.id]: newFinishColumn,
       },
     });
+
+    fetch(API_ENDPOINTS.projects.detail(draggableId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        columnId: finishColumn.id,
+        status: newStatus,
+      }),
+    }).catch(() => {});
   };
 
   const handleAddColumn = () => {

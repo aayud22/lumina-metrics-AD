@@ -6,6 +6,9 @@ import {
   TrendingUp,
   TrendingDown,
   CircleDollarSign,
+  Clock,
+  Target,
+  MousePointerClick,
 } from 'lucide-react';
 
 interface KPICardProps {
@@ -29,6 +32,12 @@ const getIcon = (name?: string) => {
       return <UserX className="w-5 h-5 text-primary" />;
     case 'subscription':
       return <CircleDollarSign className="w-5 h-5 text-primary" />;
+    case 'clock':
+      return <Clock className="w-5 h-5 text-primary" />;
+    case 'target':
+      return <Target className="w-5 h-5 text-primary" />;
+    case 'bounce':
+      return <MousePointerClick className="w-5 h-5 text-primary" />;
     default:
       return <Wallet className="w-5 h-5 text-primary" />;
   }

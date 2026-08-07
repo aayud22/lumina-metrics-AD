@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { CustomTooltip } from './CustomTooltip';
 import { ChartContainer } from './ChartContainer';
+import { ChartEmptyState } from './ChartEmptyState';
 
 interface DeviceDistributionData {
   name: string;
@@ -24,6 +25,9 @@ export const DeviceDistributionChart = ({
 }) => {
   return (
     <ChartContainer title="Devices">
+      {data.length === 0 || data.every((d) => !d.value) ? (
+        <ChartEmptyState />
+      ) : (
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -53,6 +57,7 @@ export const DeviceDistributionChart = ({
           />
         </PieChart>
       </ResponsiveContainer>
+      )}
     </ChartContainer>
   );
 };

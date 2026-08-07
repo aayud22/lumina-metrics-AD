@@ -13,17 +13,17 @@ export async function GET() {
       .from('profiles')
       .select('*')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
 
     return NextResponse.json({
-      fullName: profile.full_name || '',
+      fullName: profile?.full_name || '',
       email: user.email || '',
-      jobTitle: profile.job_title || '',
-      bio: profile.bio || '',
-      phoneNumber: profile.phone || '',
-      timezone: profile.timezone || 'Pacific Time (PT) - UTC-8',
+      jobTitle: profile?.job_title || '',
+      bio: profile?.bio || '',
+      phoneNumber: profile?.phone || '',
+      timezone: profile?.timezone || 'Pacific Time (PT) - UTC-8',
     });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });

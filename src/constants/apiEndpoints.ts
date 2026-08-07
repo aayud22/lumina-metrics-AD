@@ -1,8 +1,11 @@
 export const API_ENDPOINTS = {
   analytics: '/api/analytics',
+  analyticsPerformingPages: '/api/analytics/performing-pages',
+  apiKeys: '/api/api-keys',
   billing: '/api/billing',
   dashboard: '/api/dashboard',
   notifications: '/api/notifications',
+  notification: (id: string) => `/api/notifications/${id}`,
   profile: '/api/profile',
   projects: {
     base: '/api/projects',

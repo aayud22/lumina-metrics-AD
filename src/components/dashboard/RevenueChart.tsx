@@ -5,6 +5,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { MoreVertical, ExternalLink, Download, Share2, FileLineChart } from 'lucide-react';
 import { CustomTooltip } from './CustomTooltip';
 import { ChartContainer } from './ChartContainer';
+import { ChartEmptyState } from './ChartEmptyState';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 export const RevenueChart = ({ data }: { data: ChartDataPoint[] }) => {
@@ -43,6 +44,9 @@ export const RevenueChart = ({ data }: { data: ChartDataPoint[] }) => {
   return (
     <div className="h-full flex flex-col gap-4">
       <ChartContainer title="Revenue Bar" action={actionMenu}>
+        {data.length === 0 ? (
+          <ChartEmptyState />
+        ) : (
         <div className="flex flex-col h-full">
           <div className="flex-1 min-h-50">
             <ResponsiveContainer width="100%" height="100%">
@@ -88,6 +92,7 @@ export const RevenueChart = ({ data }: { data: ChartDataPoint[] }) => {
             </div>
           </div>
         </div>
+        )}
       </ChartContainer>
     </div>
   );

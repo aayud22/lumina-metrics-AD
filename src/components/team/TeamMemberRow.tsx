@@ -12,6 +12,7 @@ import { TeamMember } from '@/types/team.types';
 import { MoreVertical, User, Edit, UserX, Trash2 } from 'lucide-react';
 import { ConfirmDeleteModal } from '@/components/ui/confirm-delete-modal';
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button } from '@/components/ui';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 interface TeamMemberRowProps {
   member: TeamMember;
@@ -22,15 +23,38 @@ export const TeamMemberRow: React.FC<TeamMemberRowProps> = ({ member, setMembers
 
   const [isRemoveModalOpen, setIsRemoveModalOpen] = React.useState(false);
 
-  const handleDeactivate = () => {
-    setMembers(prev => prev.map(m => m.id === member.id ? { ...m, accountStatus: 'deactivated', status: 'Offline', statusContext: 'Deactivated recently' } : m));
-    toast.success(`${member.name} has been deactivated.`);
+  const handleDeactivate = async () => {
+    try {
+      const res = await fetch(`${API_ENDPOINTS.team}?id=${member.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountStatus: 'deactivated',
+          status: 'Offline',
+          statusContext: 'Deactivated recently',
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to deactivate member');
+      setMembers(prev => prev.map(m => m.id === member.id ? { ...m, accountStatus: 'deactivated', status: 'Offline', statusContext: 'Deactivated recently' } : m));
+      toast.success(`${member.name} has been deactivated.`);
+    } catch {
+      toast.error(`Could not deactivate ${member.name}.`);
+    }
   };
 
-  const handleRemove = () => {
-    setMembers(prev => prev.filter(m => m.id !== member.id));
-    toast.success(`${member.name} has been removed from the team.`);
-    setIsRemoveModalOpen(false);
+  const handleRemove = async () => {
+    try {
+      const res = await fetch(`${API_ENDPOINTS.team}?id=${member.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to remove member');
+      setMembers(prev => prev.filter(m => m.id !== member.id));
+      toast.success(`${member.name} has been removed from the team.`);
+      setIsRemoveModalOpen(false);
+    } catch {
+      toast.error(`Could not remove ${member.name}.`);
+      setIsRemoveModalOpen(false);
+    }
   };
 
   return (

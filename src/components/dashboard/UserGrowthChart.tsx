@@ -3,6 +3,7 @@
 import { ChartDataPoint } from '@/types';
 import { CustomTooltip } from './CustomTooltip';
 import { ChartContainer } from './ChartContainer';
+import { ChartEmptyState } from './ChartEmptyState';
 import { Area, XAxis, Tooltip, AreaChart, ResponsiveContainer } from 'recharts';
 
 export const UserGrowthChart = ({ data }: { data: ChartDataPoint[] }) => {
@@ -25,6 +26,9 @@ export const UserGrowthChart = ({ data }: { data: ChartDataPoint[] }) => {
       subtitle="Subscription growth performance across Q1-Q3"
       action={legendAction}
     >
+      {data.length === 0 ? (
+        <ChartEmptyState />
+      ) : (
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
@@ -67,6 +71,7 @@ export const UserGrowthChart = ({ data }: { data: ChartDataPoint[] }) => {
           />
         </AreaChart>
       </ResponsiveContainer>
+      )}
     </ChartContainer>
   );
 };

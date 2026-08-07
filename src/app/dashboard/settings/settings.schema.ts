@@ -37,11 +37,11 @@ export const settingsSchema = z.object({
 export type SettingsFormValues = z.infer<typeof settingsSchema>;
 
 export const defaultSettingsValues: Partial<SettingsFormValues> = {
-  fullName: 'Alex Rivera',
-  email: 'admin@acme.corp',
-  jobTitle: 'Principal Designer',
-  bio: 'Principal Designer focused on developing high-precision data visualization systems and minimalist SaaS architectures. Passionate about bridging the gap between complex backend metrics and intuitive user interfaces.',
-  phoneNumber: '+1 (555) 000-1234',
+  fullName: '',
+  email: '',
+  jobTitle: '',
+  bio: '',
+  phoneNumber: '',
   timezone: 'Pacific Time (PT) - UTC-8',
   notifyWeeklyDigest: true,
   notifyNewProject: true,

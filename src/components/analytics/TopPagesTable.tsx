@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { TopPageItem } from '@/types';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import { EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
 import { ROUTES } from '@/constants/routes';
+import { Globe } from 'lucide-react';
 
 export const TopPagesTable = ({ pages }: { pages: TopPageItem[] }) => {
   return (
@@ -40,7 +41,18 @@ export const TopPagesTable = ({ pages }: { pages: TopPageItem[] }) => {
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-border">
-            {pages.map((page, i) => (
+            {pages.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} className="p-0">
+                  <EmptyState
+                    icon={Globe}
+                    title="No pages tracked yet"
+                    description="Performance data will appear here once pages receive their first visitors."
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              pages.map((page, i) => (
               <TableRow key={i} className="hover:bg-muted/30 transition-colors">
                 <TableCell className="px-5 lg:px-6 py-4 font-medium text-foreground">
                   {page.url}
@@ -63,9 +75,10 @@ export const TopPagesTable = ({ pages }: { pages: TopPageItem[] }) => {
                       {page.goalCompletion}%
                     </span>
                   </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

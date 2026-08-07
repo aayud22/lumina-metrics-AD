@@ -1,6 +1,6 @@
 import React from 'react';
 import { toast } from 'react-hot-toast';
-import { Card, Button, Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import { Card, Button, Badge, EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
 import { Download, FileText, Filter } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '@/types/billing.types';
 import { formatCurrency, formatDate } from '@/utils/billing.utils';
@@ -73,7 +73,18 @@ export const InvoiceHistoryTable: React.FC<InvoiceHistoryTableProps> = ({ invoic
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices.map((invoice, index) => (
+            {invoices.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="p-0">
+                  <EmptyState
+                    icon={FileText}
+                    title="No invoices yet"
+                    description="Invoices will appear here once your first billing cycle completes."
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              invoices.map((invoice, index) => (
               <TableRow key={invoice.id} className={index !== invoices.length - 1 ? "border-b border-border/50" : ""}>
                 <TableCell className="px-6 py-5">
                   <div className="flex items-center gap-2.5 text-15 text-muted-foreground font-medium">
@@ -100,7 +111,8 @@ export const InvoiceHistoryTable: React.FC<InvoiceHistoryTableProps> = ({ invoic
                   </Button>
                 </TableCell>
               </TableRow>
-            ))}
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

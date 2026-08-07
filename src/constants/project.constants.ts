@@ -1,31 +1,4 @@
-import { Assignee, ProjectPriority } from '@/types/project.types';
-
-export const MOCK_ASSIGNEES: Assignee[] = [
-  {
-    id: '1',
-    name: 'Sarah Jenkins',
-    initials: 'SJ',
-    avatarUrl: 'https://i.pravatar.cc/150?u=sarah',
-  },
-  {
-    id: '2',
-    name: 'Michael Chen',
-    initials: 'MC',
-    avatarUrl: 'https://i.pravatar.cc/150?u=michael',
-  },
-  {
-    id: '3',
-    name: 'Alex Rivera',
-    initials: 'AR',
-    avatarUrl: 'https://i.pravatar.cc/150?u=alex',
-  },
-  {
-    id: '4',
-    name: 'Emily Davis',
-    initials: 'ED',
-    avatarUrl: 'https://i.pravatar.cc/150?u=emily',
-  },
-];
+import { ProjectPriority } from '@/types/project.types';
 
 export const PROJECT_PRIORITIES: {
   value: ProjectPriority;

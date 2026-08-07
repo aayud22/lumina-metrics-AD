@@ -3,6 +3,7 @@
 import { AnalyticsData } from '@/types';
 import { CustomTooltip } from '../dashboard/CustomTooltip';
 import { ChartContainer } from '../dashboard/ChartContainer';
+import { ChartEmptyState } from '../dashboard/ChartEmptyState';
 import {
   Area,
   XAxis,
@@ -36,6 +37,9 @@ export const EngagementChart = ({
       subtitle="Active users and interaction volume across platforms"
       action={legendAction}
     >
+      {data.length === 0 ? (
+        <ChartEmptyState />
+      ) : (
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={data}
@@ -112,6 +116,7 @@ export const EngagementChart = ({
           />
         </AreaChart>
       </ResponsiveContainer>
+      )}
     </ChartContainer>
   );
 };

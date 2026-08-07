@@ -9,7 +9,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get or create subscription
+    // Get or create the user's subscription
     let { data: subscription } = await supabase
       .from('subscriptions')
       .select('*')
@@ -17,7 +17,9 @@ export async function GET() {
       .single();
 
     if (!subscription) {
-      const { data: newSub } = await supabase
+      const nextBillingDate = new Date();
+      nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
+      const { data: newSub, error: subError } = await supabase
         .from('subscriptions')
         .insert({
           user_id: user.id,
@@ -25,13 +27,14 @@ export async function GET() {
           name: 'Enterprise Growth',
           price: 499,
           interval: 'mo',
-          next_billing_date: '2026-10-12T00:00:00Z',
+          next_billing_date: nextBillingDate.toISOString(),
           seats_included: 50,
           api_credits: 1000000,
           storage_gb: 500,
         })
         .select()
         .single();
+      if (subError) throw subError;
       subscription = newSub;
     }
 
@@ -43,17 +46,18 @@ export async function GET() {
       .single();
 
     if (!usage) {
-      const { data: newUsage } = await supabase
+      const { data: newUsage, error: usageError } = await supabase
         .from('usage_metrics')
         .insert({
           user_id: user.id,
-          api_calls: 820442,
-          api_limit: 1000000,
-          seats_used: 34,
-          seats_limit: 50,
+          api_calls: 0,
+          api_limit: subscription?.api_credits || 1000,
+          seats_used: 0,
+          seats_limit: subscription?.seats_included || 1,
         })
         .select()
         .single();
+      if (usageError) throw usageError;
       usage = newUsage;
     }
 
@@ -65,7 +69,7 @@ export async function GET() {
       .single();
 
     if (!paymentMethod) {
-      const { data: newPm } = await supabase
+      const { data: newPm, error: pmError } = await supabase
         .from('payment_methods')
         .insert({
           user_id: user.id,
@@ -76,14 +80,17 @@ export async function GET() {
         })
         .select()
         .single();
+      if (pmError) throw pmError;
       paymentMethod = newPm;
     }
 
-    // Get invoices
-    const { data: invoices } = await supabase
+    // Get invoices for the logged-in user only
+    const { data: invoices, error: invoicesError } = await supabase
       .from('invoices')
       .select('*')
+      .eq('user_id', user.id)
       .order('billing_date', { ascending: false });
+    if (invoicesError) throw invoicesError;
 
     return NextResponse.json({
       plan: subscription ? {

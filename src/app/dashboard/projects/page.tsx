@@ -1,10 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { generateId } from '@/lib';
 import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui';
-import { initialProjectData } from '@/lib/projectBoardData';
+import { Button, ErrorState } from '@/components/ui';
 import { ProjectsSkeleton } from '@/components/dashboard/skeletons';
 import {
   BoardFilters,
@@ -15,7 +13,6 @@ import {
   ProjectFilterCriteria,
   ProjectSortOption,
   ProjectBoardData,
-  ProjectStatus,
   ProjectPriority,
   Assignee,
 } from '@/types/project.types';
@@ -28,26 +25,43 @@ const ProjectsPage = () => {
   const [filters, setFilters] = useState<ProjectFilterCriteria>({
     statuses: [],
   });
-  const [boardData, setBoardData] =
-    useState<ProjectBoardData>(initialProjectData);
+  const [boardData, setBoardData] = useState<ProjectBoardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const res = await fetch(API_ENDPOINTS.projects.base);
-        if (res.ok) {
-          const data = await res.json();
-          setBoardData(data);
-        }
-      } catch {
-        // Keep using mock data on error
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchProjects();
+    let cancelled = false;
+    fetch(API_ENDPOINTS.projects.base)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load projects');
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setBoardData(data as ProjectBoardData);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
+
+  const loadProjects = async () => {
+    setIsLoading(true);
+    setHasError(false);
+    try {
+      const res = await fetch(API_ENDPOINTS.projects.base);
+      if (!res.ok) throw new Error('Failed to load projects');
+      const data = await res.json();
+      setBoardData(data as ProjectBoardData);
+    } catch {
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   if (isLoading) {
     return <ProjectsSkeleton />;
@@ -59,45 +73,46 @@ const ProjectsPage = () => {
     setSortOption(null);
   };
 
-  const handleCreateProject = (project: {
+  const handleCreateProject = async (project: {
     name: string;
     description: string;
     priority: ProjectPriority;
     team: Assignee[];
   }) => {
-    const newId = generateId('proj');
-
-    // Default to 'pending' column since the modal no longer specifies a status
-    let targetColumnId = 'pending';
-    if (!boardData.columns[targetColumnId]) {
-      targetColumnId = boardData.columnOrder[0];
+    try {
+      const res = await fetch(API_ENDPOINTS.projects.base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(project),
+      });
+      if (!res.ok) throw new Error('Failed to create project');
+      await loadProjects();
+    } catch {
+      // Keep the modal closed; the next load will surface errors via the error state
     }
-
-    const newProject = {
-      id: newId,
-      name: project.name,
-      description: project.description,
-      status: 'pending' as ProjectStatus,
-      priority: project.priority,
-      progress: 0,
-      team: project.team,
-      columnId: targetColumnId,
-    };
-
-    const targetColumn = boardData.columns[targetColumnId];
-
-    setBoardData((prev) => ({
-      ...prev,
-      projects: { ...prev.projects, [newId]: newProject },
-      columns: {
-        ...prev.columns,
-        [targetColumnId]: {
-          ...targetColumn,
-          projectIds: [newId, ...targetColumn.projectIds], // Add to top of the column
-        },
-      },
-    }));
   };
+
+  if (hasError || !boardData) {
+    return (
+      <div className="flex flex-col h-full space-y-6 pb-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Projects
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Manage your ongoing projects and track progress.
+          </p>
+        </div>
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load projects"
+            description="We could not load your projects. Please try again."
+            onRetry={loadProjects}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full space-y-6 pb-2">

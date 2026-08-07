@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Button,
   DropdownMenu,
@@ -10,32 +10,61 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui';
-import { Bell, Check, Trash2 } from 'lucide-react';
-
-import { mockNotifications, MockNotification } from '@/lib/mockData';
+import { Bell, Check, Loader2, Trash2 } from 'lucide-react';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import { ConfirmDeleteModal } from '@/components/ui/confirm-delete-modal';
 
+interface ApiNotification {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+}
+
 export const NotificationsDropdown = () => {
-  const [notifications, setNotifications] =
-    useState<MockNotification[]>(mockNotifications);
+  const [notifications, setNotifications] = useState<ApiNotification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const markAllAsRead = () => {
+  const markAllAsRead = useCallback(async () => {
+    await fetch(API_ENDPOINTS.notifications, { method: 'PATCH' });
     setNotifications(notifications.map((n) => ({ ...n, read: true })));
-  };
+  }, [notifications]);
 
-  const markAsRead = (id: string) => {
-    setNotifications(
-      notifications.map((n) => (n.id === id ? { ...n, read: true } : n))
+  const markAsRead = useCallback(async (id: string) => {
+    await fetch(API_ENDPOINTS.notification(id), { method: 'PATCH' });
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
-  };
+  }, []);
 
-  const clearNotifications = () => {
+  const clearNotifications = useCallback(async () => {
+    await fetch(API_ENDPOINTS.notifications, { method: 'DELETE' });
     setNotifications([]);
     setIsClearModalOpen(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(API_ENDPOINTS.notifications)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch notifications');
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setNotifications(data as ApiNotification[]);
+      })
+      .catch(() => {
+        if (!cancelled) setNotifications([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <>
@@ -70,7 +99,11 @@ export const NotificationsDropdown = () => {
         <DropdownMenuSeparator className="m-0" />
 
         <div className="max-h-75 overflow-y-auto custom-scrollbar">
-          {notifications.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center p-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground/50" />
+            </div>
+          ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <Bell className="h-8 w-8 text-muted-foreground/50 mb-3" />
               <p className="text-sm font-medium text-foreground">

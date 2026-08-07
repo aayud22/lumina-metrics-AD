@@ -1,45 +1,89 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { Button } from '@/components/ui';
+import { useState, useEffect } from 'react';
+import { Button, ErrorState } from '@/components/ui';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ActivityTable } from '@/components/dashboard/ActivityTable';
 import { KPICard, RevenueChart, UserGrowthChart } from '@/components/dashboard';
 import { DashboardSkeleton } from '@/components/dashboard/skeletons';
 import type { DashboardData } from '@/types';
-import { getDashboardData } from '@/lib';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const DashboardPage = () => {
   const [timeRange, setTimeRange] = useState<'Daily' | 'Weekly' | 'Monthly'>(
     'Daily'
   );
-  const [apiData, setApiData] = useState<Record<string, unknown> | null>(null);
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(
+    null
+  );
   const [isLoading, setIsLoading] = useState(true);
-
-  const baseData = useMemo(() => getDashboardData(timeRange), [timeRange]);
-
-  const dashboardData: DashboardData = useMemo(() => {
-    if (!apiData) return baseData;
-    return baseData;
-  }, [baseData, apiData]);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.dashboard)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data) setApiData(data);
+
+    const range = timeRange.toLowerCase();
+    fetch(`${API_ENDPOINTS.dashboard}?range=${range}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load dashboard');
+        return res.json();
       })
-      .catch(() => {})
+      .then((data) => {
+        if (!cancelled && data?.dashboard) setDashboardData(data.dashboard);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [timeRange]);
+
+  const changeRange = (next: 'Daily' | 'Weekly' | 'Monthly') => {
+    setIsLoading(true);
+    setHasError(false);
+    setTimeRange(next);
+  };
+
+  const loadDashboard = () => {
+    setIsLoading(true);
+    setHasError(false);
+    const range = timeRange.toLowerCase();
+    fetch(`${API_ENDPOINTS.dashboard}?range=${range}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load dashboard');
+        return res.json();
+      })
+      .then((data) => {
+        if (data?.dashboard) setDashboardData(data.dashboard);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        setHasError(true);
+        setIsLoading(false);
+      });
+  };
 
   if (isLoading) {
     return <DashboardSkeleton />;
+  }
+
+  if (hasError || !dashboardData) {
+    return (
+      <div className="space-y-6 pb-10">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          Dashboard Overview
+        </h1>
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load dashboard"
+            description="We could not load your dashboard data. Please try again."
+            onRetry={loadDashboard}
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -56,7 +100,7 @@ const DashboardPage = () => {
         <div className="flex bg-muted/30 p-1 rounded-xl border border-border/50 backdrop-blur-sm self-start sm:self-auto">
           <Button
             size="sm"
-            onClick={() => setTimeRange('Daily')}
+            onClick={() => changeRange('Daily')}
             variant={timeRange === 'Daily' ? 'secondary' : 'ghost'}
             className={`rounded-lg ${timeRange === 'Daily' ? 'shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
@@ -64,7 +108,7 @@ const DashboardPage = () => {
           </Button>
           <Button
             size="sm"
-            onClick={() => setTimeRange('Weekly')}
+            onClick={() => changeRange('Weekly')}
             variant={timeRange === 'Weekly' ? 'secondary' : 'ghost'}
             className={`rounded-lg ${timeRange === 'Weekly' ? 'shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
@@ -72,7 +116,7 @@ const DashboardPage = () => {
           </Button>
           <Button
             size="sm"
-            onClick={() => setTimeRange('Monthly')}
+            onClick={() => changeRange('Monthly')}
             variant={timeRange === 'Monthly' ? 'secondary' : 'ghost'}
             className={`rounded-lg ${timeRange === 'Monthly' ? 'shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >

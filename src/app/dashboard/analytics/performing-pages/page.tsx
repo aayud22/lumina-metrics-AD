@@ -1,16 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
-import { Button } from '@/components/ui';
-import { getDetailedPagesData } from '@/lib/mockData';
+import { Button, ErrorState } from '@/components/ui';
 import { FullPagesTable } from '@/components/analytics';
+import { DashboardSkeleton } from '@/components/dashboard/skeletons';
+import type { TopPageItem } from '@/types';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const PerformingPagesScreen = () => {
   const [timeRange, setTimeRange] = useState<'Real-time' | 'Historical'>(
     'Historical'
   );
-  const data = getDetailedPagesData(timeRange);
+  const [data, setData] = useState<TopPageItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const range = timeRange === 'Real-time' ? 'realtime' : 'historical';
+    fetch(`${API_ENDPOINTS.analyticsPerformingPages}?range=${range}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load performing pages');
+        return res.json();
+      })
+      .then((fetched) => {
+        if (!cancelled) setData(fetched as TopPageItem[]);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [timeRange]);
+
+  const changeRange = (next: 'Real-time' | 'Historical') => {
+    setIsLoading(true);
+    setHasError(false);
+    setTimeRange(next);
+  };
+
+  if (isLoading) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <div className="space-y-6 pb-10">
@@ -25,7 +60,7 @@ const PerformingPagesScreen = () => {
           <div className="flex items-center bg-card border border-border p-1 rounded-xl shadow-sm">
             <Button
               variant="ghost"
-              onClick={() => setTimeRange('Real-time')}
+              onClick={() => changeRange('Real-time')}
               className={`px-4 py-1.5 h-auto text-sm font-medium rounded-lg transition-all ${
                 timeRange === 'Real-time'
                   ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
@@ -36,7 +71,7 @@ const PerformingPagesScreen = () => {
             </Button>
             <Button
               variant="ghost"
-              onClick={() => setTimeRange('Historical')}
+              onClick={() => changeRange('Historical')}
               className={`px-4 py-1.5 h-auto text-sm font-medium rounded-lg transition-all ${
                 timeRange === 'Historical'
                   ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
@@ -56,9 +91,31 @@ const PerformingPagesScreen = () => {
         </div>
       </div>
 
-      <div className="w-full">
-        <FullPagesTable data={data} />
-      </div>
+      {hasError ? (
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load performing pages"
+            description="We could not load this data. Please try again."
+            onRetry={() => {
+              setIsLoading(true);
+              setHasError(false);
+              const range = timeRange === 'Real-time' ? 'realtime' : 'historical';
+              fetch(`${API_ENDPOINTS.analyticsPerformingPages}?range=${range}`)
+                .then((res) => {
+                  if (!res.ok) throw new Error('Failed to load performing pages');
+                  return res.json();
+                })
+                .then((fetched) => setData(fetched as TopPageItem[]))
+                .catch(() => setHasError(true))
+                .finally(() => setIsLoading(false));
+            }}
+          />
+        </div>
+      ) : (
+        <div className="w-full">
+          <FullPagesTable data={data} />
+        </div>
+      )}
     </div>
   );
 };

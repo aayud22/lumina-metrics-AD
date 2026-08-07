@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import type { ProjectPriority } from '@/types/project.types';
+
+interface AssigneeInput {
+  id?: string;
+  name: string;
+  initials?: string;
+  avatarUrl?: string;
+}
 
 export async function GET() {
   try {
@@ -62,6 +70,63 @@ export async function GET() {
       columns,
       columnOrder: ['pending', 'in-progress', 'completed'],
     });
+  } catch (error) {
+    return NextResponse.json({ error: String(error) }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = (await request.json()) as {
+      name?: string;
+      description?: string;
+      priority?: ProjectPriority;
+      team?: AssigneeInput[];
+    };
+
+    if (!body.name || body.name.trim().length < 3) {
+      return NextResponse.json({ error: 'Project name is required' }, { status: 400 });
+    }
+
+    const newId = `proj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    const { data: project, error: projectError } = await supabase
+      .from('projects')
+      .insert({
+        id: newId,
+        name: body.name.trim(),
+        description: body.description?.trim() || null,
+        status: 'pending',
+        priority: body.priority || 'medium',
+        progress: 0,
+        column_id: 'pending',
+        owner_id: user.id,
+      })
+      .select()
+      .single();
+
+    if (projectError) throw projectError;
+
+    if (body.team && body.team.length > 0) {
+      const rows = body.team.map((assignee) => ({
+        project_id: newId,
+        assignee_name: assignee.name,
+        assignee_initials: assignee.initials || assignee.name.slice(0, 2).toUpperCase(),
+        assignee_avatar_url: assignee.avatarUrl || null,
+      }));
+      const { error: assigneesError } = await supabase
+        .from('project_assignees')
+        .insert(rows);
+      if (assigneesError) throw assigneesError;
+    }
+
+    return NextResponse.json({ project }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }

@@ -13,5 +13,6 @@ export * from './textarea';
 export * from './separator';
 export * from './breadcrumb';
 export * from './empty-state';
+export * from './error-state';
 export * from './dropdown-menu';
 export * from './confirm-delete-modal';

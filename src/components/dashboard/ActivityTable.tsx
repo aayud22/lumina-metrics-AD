@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ExternalLink,
   MoreHorizontal,
+  Activity,
 } from 'lucide-react';
 import {
   Badge,
@@ -195,9 +196,17 @@ export const ActivityTable = ({ transactions }: ActivityTableProps) => {
               <TableRow>
                 <TableCell colSpan={6} className="p-0">
                   <EmptyState
-                    icon={FilterX}
-                    title="No transactions found"
-                    description="No transactions match the selected filters. Try adjusting your filter criteria."
+                    icon={transactions.length === 0 ? Activity : FilterX}
+                    title={
+                      transactions.length === 0
+                        ? 'No transactions yet'
+                        : 'No transactions found'
+                    }
+                    description={
+                      transactions.length === 0
+                        ? 'Subscription transactions will appear here once activity is recorded.'
+                        : 'No transactions match the selected filters. Try adjusting your filter criteria.'
+                    }
                   />
                 </TableCell>
               </TableRow>

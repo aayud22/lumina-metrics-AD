@@ -14,9 +14,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { REGEX } from '@/constants/regex';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { TeamMember, TeamRole } from '@/types/team.types';
 import { Button, Input, Label, Textarea } from '@/components/ui';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 interface InviteMemberModalProps {
   isOpen: boolean;
@@ -29,8 +30,9 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({ isOpen, on
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [role, setRole] = useState<TeamRole>('VIEWER');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -41,28 +43,31 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({ isOpen, on
       return;
     }
 
-    // Create a mock pending member
-    const newMember: TeamMember = {
-      id: Math.random().toString(36).substring(7),
-      name: email.split('@')[0], // Mock name from email
-      title: 'New Member',
-      role,
-      status: 'Offline',
-      statusContext: 'Invite sent just now',
-      initials: email.substring(0, 2).toUpperCase(),
-      accountStatus: 'pending',
-      lastActiveDate: new Date().toISOString(),
-    };
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(API_ENDPOINTS.team, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, role, message }),
+      });
+      if (!res.ok) throw new Error('Failed to send invite');
 
-    setMembers((prev) => [...prev, newMember]);
-    toast.success(`Invitation sent to ${email}`);
-    
-    // Reset and close
-    setEmail('');
-    setRole('VIEWER');
-    setMessage('');
-    setError('');
-    onClose();
+      const data = await res.json();
+      if (data.member) {
+        setMembers((prev) => [...prev, data.member as TeamMember]);
+      }
+      toast.success(`Invitation sent to ${email}`);
+
+      setEmail('');
+      setRole('VIEWER');
+      setMessage('');
+      setError('');
+      onClose();
+    } catch {
+      toast.error(`Could not send invitation to ${email}.`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
@@ -135,8 +140,15 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({ isOpen, on
             <Button type="button" variant="ghost" onClick={handleClose} className="text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 px-4">
               Cancel
             </Button>
-            <Button type="submit" className="bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-sm px-6 shadow-[0_0_15px_rgba(99,102,241,0.3)]">
-              Send Invite
+            <Button type="submit" disabled={isSubmitting} className="bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-sm px-6 shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                  Sending...
+                </>
+              ) : (
+                'Send Invite'
+              )}
             </Button>
           </DialogFooter>
         </form>

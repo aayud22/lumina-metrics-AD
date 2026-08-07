@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import {
   ProjectFiles,
   ProjectHeader,
@@ -8,14 +9,70 @@ import {
   ProjectMilestones,
 } from '@/components/projectDetails';
 import { notFound, useParams } from 'next/navigation';
-import { getProjectDetailsById } from '@/lib/projectDetailsHelper';
 import { Calendar, CheckSquare, MessageSquare } from 'lucide-react';
+import { DashboardSkeleton } from '@/components/dashboard/skeletons';
+import { ErrorState } from '@/components/ui';
+import type { ProjectDetails } from '@/types/projectDetails.types';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 export default function ProjectDetailsPage() {
   const params = useParams();
   const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
 
-  const project = id ? getProjectDetailsById(id) : null;
+  const [project, setProject] = useState<ProjectDetails | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+
+    fetch(API_ENDPOINTS.projects.detail(id))
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load project');
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setProject(data as ProjectDetails);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (isLoading) {
+    return <DashboardSkeleton />;
+  }
+
+  if (hasError) {
+    return (
+      <div className="relative flex flex-col gap-8 max-w-7xl mx-auto w-full pb-16">
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load project"
+            description="We could not load this project. Please try again."
+            onRetry={() => {
+              if (!id) return;
+              setIsLoading(true);
+              setHasError(false);
+              fetch(API_ENDPOINTS.projects.detail(id))
+                .then((res) => {
+                  if (!res.ok) throw new Error('Failed to load project');
+                  return res.json();
+                })
+                .then((data) => setProject(data as ProjectDetails))
+                .catch(() => setHasError(true))
+                .finally(() => setIsLoading(false));
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!project) {
     return notFound();
@@ -59,7 +116,7 @@ export default function ProjectDetailsPage() {
           <div className="lg:col-span-6">
             <ProjectTeamList team={project.team} />
           </div>
-          
+
           {/* Files Empty State (Spans 6 columns) */}
           <div className="lg:col-span-6">
             <ProjectFiles />

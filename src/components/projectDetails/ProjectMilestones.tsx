@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Badge } from '@/components/ui';
+import { Card, Badge, EmptyState } from '@/components/ui';
 import {
   Table,
   TableHeader,
@@ -8,6 +8,7 @@ import {
   TableBody,
   TableCell,
 } from '@/components/ui/table';
+import { ListChecks } from 'lucide-react';
 import { Milestone } from '@/types/projectDetails.types';
 
 interface ProjectMilestonesProps {
@@ -77,8 +78,12 @@ export const ProjectMilestones: React.FC<ProjectMilestonesProps> = ({ milestones
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-sm text-muted-foreground">
-                  No milestones found.
+                <TableCell colSpan={5} className="p-0">
+                  <EmptyState
+                    icon={ListChecks}
+                    title="No milestones yet"
+                    description="Milestones will appear here once they are added to this project."
+                  />
                 </TableCell>
               </TableRow>
             )}

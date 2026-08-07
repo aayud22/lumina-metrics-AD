@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -13,17 +13,15 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
 } from '@/components/ui/dropdown-menu';
-import {
-  MOCK_ASSIGNEES,
-  PROJECT_PRIORITIES,
-} from '@/constants/project.constants';
+import { PROJECT_PRIORITIES } from '@/constants/project.constants';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/Button';
-import { ChevronDown, Rocket } from 'lucide-react';
+import { ChevronDown, Loader2, Rocket } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { ProjectPriority, Assignee } from '@/types/project.types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 interface NewProjectModalProps {
   isOpen: boolean;
@@ -45,14 +43,45 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
   const [error, setError] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<ProjectPriority>('medium');
-  const [assignee, setAssignee] = useState<Assignee | null>(MOCK_ASSIGNEES[0]);
+  const [assignees, setAssignees] = useState<Assignee[]>([]);
+  const [isLoadingAssignees, setIsLoadingAssignees] = useState(true);
+  const [assignee, setAssignee] = useState<Assignee | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch(API_ENDPOINTS.team)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const members: Assignee[] = (data?.members || []).map(
+          (m: {
+            id: string;
+            name: string;
+            initials: string;
+            avatarUrl?: string | null;
+          }) => ({
+            id: m.id,
+            name: m.name,
+            initials: m.initials,
+            avatarUrl: m.avatarUrl || undefined,
+          })
+        );
+        setAssignees(members);
+        setAssignee(members[0] || null);
+      })
+      .catch(() => {
+        setAssignees([]);
+        setAssignee(null);
+      })
+      .finally(() => setIsLoadingAssignees(false));
+  }, [isOpen]);
 
   const handleClose = () => {
     setName('');
     setDescription('');
     setPriority('medium');
-    setAssignee(MOCK_ASSIGNEES[0]);
+    setAssignee(assignees[0] || null);
     setError('');
+    setIsLoadingAssignees(true);
     onClose();
   };
 
@@ -187,21 +216,33 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 align="start"
                 className="w-75 bg-modal-bg border-modal-border"
               >
-                {MOCK_ASSIGNEES.map((user) => (
-                  <DropdownMenuItem
-                    key={user.id}
-                    onClick={() => setAssignee(user)}
-                    className="flex items-center gap-3 p-2 hover:bg-modal-input focus:bg-modal-input cursor-pointer"
-                  >
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={user.avatarUrl} alt={user.name} />
-                      <AvatarFallback className="text-3xs">
-                        {user.initials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm text-foreground">{user.name}</span>
-                  </DropdownMenuItem>
-                ))}
+                {isLoadingAssignees ? (
+                  <div className="flex items-center justify-center p-4">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : assignees.length === 0 ? (
+                  <div className="p-4 text-sm text-muted-foreground text-center">
+                    No team members available
+                  </div>
+                ) : (
+                  assignees.map((user) => (
+                    <DropdownMenuItem
+                      key={user.id}
+                      onClick={() => setAssignee(user)}
+                      className="flex items-center gap-3 p-2 hover:bg-modal-input focus:bg-modal-input cursor-pointer"
+                    >
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={user.avatarUrl} alt={user.name} />
+                        <AvatarFallback className="text-3xs">
+                          {user.initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm text-foreground">
+                        {user.name}
+                      </span>
+                    </DropdownMenuItem>
+                  ))
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

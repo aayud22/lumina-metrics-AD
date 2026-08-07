@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
+import { ErrorState } from '@/components/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, FormProvider } from 'react-hook-form';
 import { SettingsSkeleton } from '@/components/dashboard/skeletons';
@@ -12,23 +13,28 @@ import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 
 const SettingsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const methods = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: defaultSettingsValues,
   });
 
   useEffect(() => {
-    async function fetchProfile() {
-      try {
-        const res = await fetch(API_ENDPOINTS.profile);
-        if (res.ok) {
-          const data = await res.json();
+    let cancelled = false;
+
+    fetch(API_ENDPOINTS.profile)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load profile');
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) {
           methods.reset({
-            fullName: data.fullName || defaultSettingsValues.fullName,
-            email: data.email || defaultSettingsValues.email,
-            jobTitle: data.jobTitle || defaultSettingsValues.jobTitle,
-            bio: data.bio || defaultSettingsValues.bio,
-            phoneNumber: data.phoneNumber || defaultSettingsValues.phoneNumber,
+            fullName: data.fullName || '',
+            email: data.email || '',
+            jobTitle: data.jobTitle || '',
+            bio: data.bio || '',
+            phoneNumber: data.phoneNumber || '',
             timezone: data.timezone || defaultSettingsValues.timezone,
             notifyWeeklyDigest: defaultSettingsValues.notifyWeeklyDigest,
             notifyNewProject: defaultSettingsValues.notifyNewProject,
@@ -40,17 +46,69 @@ const SettingsPage = () => {
             confirmPassword: '',
           });
         }
-      } catch {
-        // Keep using default values on error
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchProfile();
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => { cancelled = true; };
   }, [methods]);
 
   if (isLoading) {
     return <SettingsSkeleton />;
+  }
+
+  if (hasError) {
+    return (
+      <div className="flex flex-col h-full w-full max-w-7xl mx-auto">
+        <div className="flex flex-col gap-1 mb-8">
+          <h1 className="text-28 font-bold tracking-tight text-foreground">
+            Settings
+          </h1>
+          <p className="text-muted-foreground text-15">
+            Manage your account preferences and personal information.
+          </p>
+        </div>
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load settings"
+            description="We could not load your profile. Please try again."
+            onRetry={() => {
+              setIsLoading(true);
+              setHasError(false);
+              fetch(API_ENDPOINTS.profile)
+                .then((res) => {
+                  if (!res.ok) throw new Error('Failed to load profile');
+                  return res.json();
+                })
+                .then((data) => {
+                  methods.reset({
+                    fullName: data.fullName || '',
+                    email: data.email || '',
+                    jobTitle: data.jobTitle || '',
+                    bio: data.bio || '',
+                    phoneNumber: data.phoneNumber || '',
+                    timezone: data.timezone || defaultSettingsValues.timezone,
+                    notifyWeeklyDigest: defaultSettingsValues.notifyWeeklyDigest,
+                    notifyNewProject: defaultSettingsValues.notifyNewProject,
+                    notifyBilling: defaultSettingsValues.notifyBilling,
+                    notifyMentions: defaultSettingsValues.notifyMentions,
+                    compactMode: defaultSettingsValues.compactMode,
+                    currentPassword: '',
+                    newPassword: '',
+                    confirmPassword: '',
+                  });
+                })
+                .catch(() => setHasError(true))
+                .finally(() => setIsLoading(false));
+            }}
+          />
+        </div>
+      </div>
+    );
   }
 
   const onSubmit = async (data: SettingsFormValues) => {

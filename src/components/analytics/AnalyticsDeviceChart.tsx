@@ -4,6 +4,7 @@ import { Pie, Cell, Tooltip, PieChart, ResponsiveContainer } from 'recharts';
 import { AnalyticsData } from '@/types';
 import { CustomTooltip } from '../dashboard/CustomTooltip';
 import { ChartContainer } from '../dashboard/ChartContainer';
+import { ChartEmptyState } from '../dashboard/ChartEmptyState';
 
 export const AnalyticsDeviceChart = ({
   data,
@@ -12,6 +13,9 @@ export const AnalyticsDeviceChart = ({
 }) => {
   return (
     <ChartContainer title="Device Distribution">
+      {data.length === 0 || data.every((d) => !d.value) ? (
+        <ChartEmptyState />
+      ) : (
       <div className="flex flex-col w-full h-full">
         <div className="relative w-full flex-1 min-h-55">
           {/* Custom centered label */}
@@ -70,6 +74,7 @@ export const AnalyticsDeviceChart = ({
           </ul>
         </div>
       </div>
+      )}
     </ChartContainer>
   );
 };

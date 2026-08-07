@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { TopPageItem } from '@/types';
-import { Search, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ArrowUpDown, Globe } from 'lucide-react';
 import { Button, Input, EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
 
 type SortConfig = {
@@ -126,9 +126,17 @@ export const FullPagesTable = ({ data }: { data: TopPageItem[] }) => {
               <TableRow>
                 <TableCell colSpan={4} className="p-0">
                   <EmptyState
-                    icon={Search}
-                    title="No pages found"
-                    description="No pages match your search criteria. Try a different term."
+                    icon={data.length === 0 ? Globe : Search}
+                    title={
+                      data.length === 0
+                        ? 'No pages tracked yet'
+                        : 'No pages found'
+                    }
+                    description={
+                      data.length === 0
+                        ? 'Performance data will appear here once pages receive their first visitors.'
+                        : 'No pages match your search criteria. Try a different term.'
+                    }
                   />
                 </TableCell>
               </TableRow>

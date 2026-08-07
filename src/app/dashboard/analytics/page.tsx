@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
-import { Button } from '@/components/ui';
-import { getAnalyticsData } from '@/lib/mockData';
+import { Button, ErrorState } from '@/components/ui';
 import { KPICard } from '@/components/dashboard/KPICard';
 import { AnalyticsSkeleton } from '@/components/dashboard/skeletons';
 import {
@@ -18,34 +17,68 @@ const AnalyticsPage = () => {
   const [timeRange, setTimeRange] = useState<'Real-time' | 'Historical'>(
     'Real-time'
   );
-  const [apiData, setApiData] = useState<AnalyticsData | null>(null);
+  const [data, setData] = useState<AnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
-  const baseData = useMemo(() => getAnalyticsData(timeRange), [timeRange]);
-
-  const data: AnalyticsData = useMemo(() => {
-    return apiData || baseData;
-  }, [baseData, apiData]);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
-    async function fetchAnalytics() {
-      try {
-        const res = await fetch(API_ENDPOINTS.analytics);
-        if (res.ok) {
-          const fetched = await res.json();
-          setApiData(fetched);
-        }
-      } catch {
-        // Keep using mock data on error
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchAnalytics();
-  }, []);
+    let cancelled = false;
+
+    const range = timeRange === 'Real-time' ? 'realtime' : 'historical';
+    fetch(`${API_ENDPOINTS.analytics}?range=${range}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load analytics');
+        return res.json();
+      })
+      .then((fetched) => {
+        if (!cancelled) setData(fetched as AnalyticsData);
+      })
+      .catch(() => {
+        if (!cancelled) setHasError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [timeRange]);
+
+  const changeRange = (next: 'Real-time' | 'Historical') => {
+    setIsLoading(true);
+    setHasError(false);
+    setTimeRange(next);
+  };
 
   if (isLoading) {
     return <AnalyticsSkeleton />;
+  }
+
+  if (hasError || !data) {
+    return (
+      <div className="space-y-6 pb-10">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          Performance Analytics
+        </h1>
+        <div className="bg-card rounded-2xl border border-border shadow-sm">
+          <ErrorState
+            title="Failed to load analytics"
+            description="We could not load your analytics data. Please try again."
+            onRetry={() => {
+              setIsLoading(true);
+              setHasError(false);
+              const range = timeRange === 'Real-time' ? 'realtime' : 'historical';
+              fetch(`${API_ENDPOINTS.analytics}?range=${range}`)
+                .then((res) => {
+                  if (!res.ok) throw new Error('Failed to load analytics');
+                  return res.json();
+                })
+                .then((fetched) => setData(fetched as AnalyticsData))
+                .catch(() => setHasError(true))
+                .finally(() => setIsLoading(false));
+            }}
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -61,7 +94,7 @@ const AnalyticsPage = () => {
           <div className="flex items-center bg-card border border-border p-1 rounded-xl shadow-sm">
             <Button
               variant="ghost"
-              onClick={() => setTimeRange('Real-time')}
+              onClick={() => changeRange('Real-time')}
               className={`px-4 py-1.5 h-auto text-sm font-medium rounded-lg transition-all ${
                 timeRange === 'Real-time'
                   ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
@@ -72,7 +105,7 @@ const AnalyticsPage = () => {
             </Button>
             <Button
               variant="ghost"
-              onClick={() => setTimeRange('Historical')}
+              onClick={() => changeRange('Historical')}
               className={`px-4 py-1.5 h-auto text-sm font-medium rounded-lg transition-all ${
                 timeRange === 'Historical'
                   ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
@@ -116,7 +149,7 @@ const AnalyticsPage = () => {
                     }`}
                     style={{
                       height: `${(val / Math.max(...(kpi.trendData || []))) * 100}%`,
-                      opacity: 0.4 + (i / (kpi.trendData?.length || 1)) * 0.6, // slight fade effect
+                      opacity: 0.4 + (i / (kpi.trendData?.length || 1)) * 0.6,
                     }}
                   />
                 ))}

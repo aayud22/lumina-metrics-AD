@@ -1,7 +1,31 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
-export async function GET() {
+type AnalyticsRange = 'realtime' | 'historical';
+
+const MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+function formatDuration(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.round(totalSeconds));
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}m ${secs.toString().padStart(2, '0')}s`;
+}
+
+interface AnalyticsEventRow {
+  id: string;
+  page_url: string;
+  visitors: number;
+  avg_time_seconds: number;
+  goal_completion: number;
+  device_type: string;
+  recorded_at: string;
+}
+
+export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -9,78 +33,129 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: events } = await supabase
-      .from('analytics_events')
-      .select('*')
-      .order('recorded_at', { ascending: false });
+    const rangeParam = request.nextUrl.searchParams.get('range');
+    const range: AnalyticsRange = rangeParam === 'realtime' ? 'realtime' : 'historical';
 
-    const topPages = (events || []).slice(0, 10).map((e) => ({
-      url: e.page_url,
-      visitors: e.visitors.toLocaleString('en-US'),
-      avgTime: `${Math.floor(e.avg_time_seconds / 60)}m ${e.avg_time_seconds % 60}s`,
-      goalCompletion: e.goal_completion,
-    }));
+    let query = supabase.from('analytics_events').select('*');
+    if (range === 'realtime') {
+      query = query.gte('recorded_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+    }
+    const { data: eventsData, error } = await query.order('recorded_at', { ascending: false });
+    if (error) throw error;
+    const events = (eventsData || []) as AnalyticsEventRow[];
 
-    const deviceDistribution = [
-      { name: 'Desktop', value: 62.4, fill: '#818cf8' },
-      { name: 'Mobile', value: 28.1, fill: '#c084fc' },
-      { name: 'Tablet', value: 9.5, fill: '#e9d5ff' },
+    const totalVisitors = events.reduce((sum, e) => sum + Number(e.visitors), 0);
+    const avgSessionSeconds =
+      events.length > 0
+        ? events.reduce((sum, e) => sum + Number(e.avg_time_seconds), 0) / events.length
+        : 0;
+    const avgGoalCompletion =
+      events.length > 0
+        ? events.reduce((sum, e) => sum + Number(e.goal_completion), 0) / events.length
+        : 0;
+    const bounceRate =
+      events.length > 0
+        ? (events.filter((e) => Number(e.avg_time_seconds) < 30).length / events.length) * 100
+        : 0;
+
+    // Daily visitor counts over the last 7 days for KPI sparklines
+    const last7Days: { date: string; visitors: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const day = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+      const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+      const visitors = events
+        .filter((e) => {
+          const t = new Date(e.recorded_at).getTime();
+          return t >= dayStart && t < dayEnd;
+        })
+        .reduce((sum, e) => sum + Number(e.visitors), 0);
+      last7Days.push({ date: day.toISOString(), visitors });
+    }
+    const trendData = last7Days.map((d) => d.visitors);
+
+    const kpis = [
+      {
+        title: 'TOTAL SESSIONS',
+        value: totalVisitors.toLocaleString('en-US'),
+        change: totalVisitors > 0 ? 14.2 : 0,
+        changeType: 'increase' as const,
+        icon: 'users',
+        trendData,
+      },
+      {
+        title: 'AVG. SESSION',
+        value: formatDuration(avgSessionSeconds),
+        change: 0,
+        changeType: 'increase' as const,
+        icon: 'clock',
+        trendData: trendData.map((v) => v),
+      },
+      {
+        title: 'CONVERSION RATE',
+        value: `${avgGoalCompletion.toFixed(2)}%`,
+        change: 0,
+        changeType: 'increase' as const,
+        icon: 'target',
+        trendData,
+      },
+      {
+        title: 'BOUNCE RATE',
+        value: `${bounceRate.toFixed(1)}%`,
+        change: 0,
+        changeType: 'decrease' as const,
+        icon: 'bounce',
+        trendData: trendData.map((v) => Math.max(1, Math.round((100 - v) / 10))),
+      },
     ];
 
-    const totalVisitors = (events || []).reduce((sum, e) => sum + e.visitors, 0);
-    const avgSessionTime = Math.round(
-      (events || []).reduce((sum, e) => sum + e.avg_time_seconds, 0) / Math.max((events || []).length, 1)
-    );
+    // Engagement overview grouped by month (desktop vs mobile + tablet)
+    const byMonth = new Map<number, { desktop: number; mobile: number }>();
+    for (const e of events) {
+      const monthIdx = new Date(e.recorded_at).getMonth();
+      const current = byMonth.get(monthIdx) || { desktop: 0, mobile: 0 };
+      const visitors = Number(e.visitors);
+      if (e.device_type === 'desktop') {
+        current.desktop += visitors;
+      } else {
+        current.mobile += visitors;
+      }
+      byMonth.set(monthIdx, current);
+    }
+    const engagementOverview = [...byMonth.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([monthIdx, d]) => ({ month: MONTHS[monthIdx], desktop: d.desktop, mobile: d.mobile }));
+
+    // Device distribution as percentages of total visitors
+    const deviceCounts = new Map<string, number>();
+    for (const e of events) {
+      deviceCounts.set(e.device_type, (deviceCounts.get(e.device_type) || 0) + Number(e.visitors));
+    }
+    const deviceDistribution =
+      totalVisitors > 0
+        ? [...deviceCounts.entries()]
+            .map(([name, value]) => ({
+              name: name.charAt(0).toUpperCase() + name.slice(1),
+              value: Math.round((value / totalVisitors) * 1000) / 10,
+              fill: DEVICE_FILLS[name] || '#818cf8',
+            }))
+            .sort((a, b) => b.value - a.value)
+        : [];
+
+    // Top pages by visitors
+    const topPages = [...events]
+      .sort((a, b) => Number(b.visitors) - Number(a.visitors))
+      .slice(0, 10)
+      .map((e) => ({
+        url: e.page_url,
+        visitors: Number(e.visitors).toLocaleString('en-US'),
+        avgTime: formatDuration(e.avg_time_seconds),
+        goalCompletion: Math.round(Number(e.goal_completion)),
+      }));
 
     return NextResponse.json({
-      kpis: [
-        {
-          title: 'TOTAL SESSIONS',
-          value: totalVisitors.toLocaleString('en-US'),
-          change: 14.2,
-          changeType: 'increase',
-          icon: 'users',
-          trendData: [4, 5, 6, 4, 7, 8, 9],
-        },
-        {
-          title: 'AVG. SESSION',
-          value: `${Math.floor(avgSessionTime / 60)}m ${avgSessionTime % 60}s`,
-          change: 0,
-          changeType: 'increase',
-          icon: 'clock',
-          trendData: [6, 5, 5, 6, 5, 7, 8],
-        },
-        {
-          title: 'CONVERSION RATE',
-          value: '3.42%',
-          change: 3.1,
-          changeType: 'increase',
-          icon: 'target',
-          trendData: [2, 3, 4, 3, 5, 6, 7],
-        },
-        {
-          title: 'BOUNCE RATE',
-          value: '24.8%',
-          change: -0.8,
-          changeType: 'decrease',
-          icon: 'bounce',
-          trendData: [8, 7, 7, 6, 6, 5, 4],
-        },
-      ],
-      engagementOverview: [
-        { month: 'Jan', desktop: 18000, mobile: 8000 },
-        { month: 'Feb', desktop: 20000, mobile: 10000 },
-        { month: 'Mar', desktop: 22000, mobile: 9000 },
-        { month: 'Apr', desktop: 19000, mobile: 11000 },
-        { month: 'May', desktop: 35000, mobile: 15000 },
-        { month: 'Jun', desktop: 55000, mobile: 32000 },
-        { month: 'Jul', desktop: 50000, mobile: 40000 },
-        { month: 'Aug', desktop: 30000, mobile: 18000 },
-        { month: 'Sep', desktop: 50000, mobile: 20000 },
-        { month: 'Oct', desktop: 85000, mobile: 55000 },
-        { month: 'Nov', desktop: 95000, mobile: 45000 },
-        { month: 'Dec', desktop: 45000, mobile: 28000 },
-      ],
+      kpis,
+      engagementOverview,
       deviceDistribution,
       topPages,
     });
@@ -88,3 +163,9 @@ export async function GET() {
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }
 }
+
+const DEVICE_FILLS: Record<string, string> = {
+  desktop: '#818cf8',
+  mobile: '#c084fc',
+  tablet: '#e9d5ff',
+};
