@@ -16,7 +16,7 @@ export interface SubscriptionPlan {
   name: string;
   price: number;
   interval: 'mo' | 'yr';
-  nextBillingDate: string;
+  nextBillingDate: string | null;
   seatsIncluded: number;
   apiCredits: number;
   storageGB: number;
@@ -47,8 +47,8 @@ export interface Invoice {
 }
 
 export interface BillingDataResponse {
-  plan: SubscriptionPlan;
-  usage: UsageMetrics;
-  paymentMethod: PaymentMethod;
+  plan: SubscriptionPlan | null;
+  usage: UsageMetrics | null;
+  paymentMethod: PaymentMethod | null;
   invoices: Invoice[];
 }

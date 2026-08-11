@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Eye, EyeOff, BarChart3, Check } from "lucide-react";
+import { ViewDemoButton } from "@/components/auth/view-demo-button";
 
 const signupSchema = z
   .object({
@@ -431,6 +432,8 @@ export default function SignupPage() {
               )}
             </Button>
           </form>
+
+          <ViewDemoButton />
 
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}

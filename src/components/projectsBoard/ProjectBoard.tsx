@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  ProjectItem,
   ProjectStatus,
   ProjectBoardData,
   ProjectSortOption,
@@ -147,6 +148,58 @@ export const ProjectBoard = ({
     });
   };
 
+  const handleEditProject = (id: string, updated: Partial<ProjectItem>) => {
+    const original = data.projects[id];
+    if (!original) return;
+    const newProject = { ...original, ...updated } as ProjectItem;
+
+    let newColumns = { ...data.columns };
+    if (updated.columnId && updated.columnId !== original.columnId) {
+      const oldCol = data.columns[original.columnId as keyof typeof data.columns];
+      const newCol = data.columns[updated.columnId as keyof typeof data.columns];
+      newColumns = {
+        ...newColumns,
+        [oldCol.id]: {
+          ...oldCol,
+          projectIds: oldCol.projectIds.filter((pid) => pid !== id),
+        },
+        [newCol.id]: {
+          ...newCol,
+          projectIds: [...newCol.projectIds, id],
+        },
+      };
+    }
+
+    onDataChange({
+      ...data,
+      projects: {
+        ...data.projects,
+        [id]: newProject,
+      },
+      columns: newColumns,
+    });
+  };
+
+  const handleDeleteProject = (id: string) => {
+    const newProjects = { ...data.projects };
+    delete newProjects[id];
+
+    const newColumns = { ...data.columns };
+    Object.keys(newColumns).forEach((colId) => {
+      const col = newColumns[colId as keyof typeof newColumns];
+      newColumns[colId as keyof typeof newColumns] = {
+        ...col,
+        projectIds: col.projectIds.filter((pid) => pid !== id),
+      };
+    });
+
+    onDataChange({
+      ...data,
+      projects: newProjects,
+      columns: newColumns,
+    });
+  };
+
   if (!isMounted) return null;
 
   return (
@@ -191,6 +244,8 @@ export const ProjectBoard = ({
               projects={projects}
               onEditSection={handleEditSection}
               onDeleteSection={handleDeleteSection}
+              onEditProject={handleEditProject}
+              onDeleteProject={handleDeleteProject}
             />
           );
         })}

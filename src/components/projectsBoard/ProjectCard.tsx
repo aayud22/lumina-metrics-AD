@@ -1,18 +1,61 @@
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, MoreVertical, Edit, Trash2 } from 'lucide-react';
 import { Draggable } from '@hello-pangea/dnd';
 import { ProjectItem } from '@/types/project.types';
 import { getStatusBadgeVariant } from './projectHelpers';
-import { Avatar, AvatarFallback, Badge, Progress } from '@/components/ui';
+import { Avatar, AvatarFallback, Badge, Progress, Button } from '@/components/ui';
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ConfirmDeleteModal } from '@/components/ui/confirm-delete-modal';
+import { EditProjectModal } from './EditProjectModal';
 import { ROUTES } from '@/constants/routes';
+import { API_ENDPOINTS } from '@/constants/apiEndpoints';
+import { toast } from 'sonner';
 
 interface ProjectCardProps {
   project: ProjectItem;
   index: number;
+  onEditProject?: (id: string, updated: Partial<ProjectItem>) => void;
+  onDeleteProject?: (id: string) => void;
 }
 
-export const ProjectCard = ({ project, index }: ProjectCardProps) => {
+export const ProjectCard = ({
+  project,
+  index,
+  onEditProject,
+  onDeleteProject,
+}: ProjectCardProps) => {
   const router = useRouter();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const handleDelete = async () => {
+    try {
+      const res = await fetch(API_ENDPOINTS.projects.detail(project.id), {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Failed to delete project');
+
+      if (onDeleteProject) {
+        onDeleteProject(project.id);
+      }
+      toast.success(`Project "${project.name}" deleted successfully.`);
+      setIsDeleteModalOpen(false);
+    } catch {
+      toast.error('Could not delete project.');
+    }
+  };
+
+  const handleUpdate = (updatedFields: any) => {
+    if (onEditProject) {
+      onEditProject(project.id, updatedFields);
+    }
+  };
 
   return (
     <Draggable draggableId={project.id} index={index}>
@@ -29,16 +72,33 @@ export const ProjectCard = ({ project, index }: ProjectCardProps) => {
           } transition-all duration-200 cursor-pointer active:cursor-grabbing mb-4 flex flex-col gap-4`}
         >
           {/* Header */}
-          <div className="flex justify-between items-start">
-            <h4 className="text-base font-semibold text-foreground leading-snug">
+          <div className="flex justify-between items-start gap-2">
+            <h4 className="text-base font-semibold text-foreground leading-snug truncate flex-1">
               {project.name}
             </h4>
-            <Badge
-              variant={getStatusBadgeVariant(project.status)}
-              className="capitalize text-3xs px-2 py-0.5"
-            >
-              {project.status.replace('-', ' ')}
-            </Badge>
+            <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <Badge
+                variant={getStatusBadgeVariant(project.status)}
+                className="capitalize text-3xs px-2 py-0.5"
+              >
+                {project.status.replace('-', ' ')}
+              </Badge>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground">
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-card border-border">
+                  <DropdownMenuItem onClick={() => setIsEditModalOpen(true)} className="cursor-pointer gap-2">
+                    <Edit className="w-3.5 h-3.5 text-muted-foreground" /> Edit Details
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setIsDeleteModalOpen(true)} className="text-rose-500 hover:text-rose-400 cursor-pointer gap-2">
+                    <Trash2 className="w-3.5 h-3.5" /> Delete Project
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
           {/* Description */}
@@ -91,6 +151,24 @@ export const ProjectCard = ({ project, index }: ProjectCardProps) => {
               </div>
             )}
           </div>
+
+          <ConfirmDeleteModal
+            isOpen={isDeleteModalOpen}
+            onClose={() => setIsDeleteModalOpen(false)}
+            onConfirm={handleDelete}
+            title="Delete Project"
+            message={`Are you sure you want to delete "${project.name}"? This action cannot be undone.`}
+          />
+
+          <EditProjectModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            project={{
+              ...project,
+              priority: project.priority || 'medium',
+            }}
+            onUpdate={handleUpdate}
+          />
         </div>
       )}
     </Draggable>

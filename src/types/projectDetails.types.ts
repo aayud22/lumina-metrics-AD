@@ -29,6 +29,9 @@ export interface ProjectDetails {
   dueDate: string;
   totalMembers: number;
   status: 'ON GOING' | 'COMPLETED' | 'PENDING';
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  description?: string;
+  progress?: number;
   stats: ProjectStats;
   team: TeamMember[];
   milestones: Milestone[];

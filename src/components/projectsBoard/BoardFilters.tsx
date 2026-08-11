@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuCheckboxItem,
+  Tooltip,
 } from '@/components/ui';
 import {
   ProjectStatus,
@@ -25,6 +26,7 @@ interface BoardFiltersProps {
   onSortChange: (sort: ProjectSortOption) => void;
   onClearAll: () => void;
   searchQuery: string;
+  projectsCount?: number;
 }
 
 const statuses: ProjectStatus[] = ['pending', 'in-progress', 'completed'];
@@ -37,6 +39,7 @@ export const BoardFilters = ({
   onSortChange,
   onClearAll,
   searchQuery,
+  projectsCount = 0,
 }: BoardFiltersProps) => {
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     onSearch(e.target.value);
@@ -52,6 +55,7 @@ export const BoardFilters = ({
   const activeFiltersCount = filters.statuses.length;
   const isFiltering =
     activeFiltersCount > 0 || sortOption !== null || searchQuery !== '';
+  const hasData = projectsCount > 0;
 
   return (
     <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -61,81 +65,88 @@ export const BoardFilters = ({
         <Input
           value={searchQuery}
           onChange={handleSearch}
-          placeholder="Search projects..."
-          className="pl-9 h-10 bg-card border-border shadow-sm"
+          disabled={!hasData}
+          placeholder={hasData ? "Search projects..." : "No projects available to search"}
+          className="pl-9 h-10 bg-card border-border shadow-sm disabled:opacity-50 disabled:pointer-events-none"
         />
       </div>
 
       {/* Filter Buttons */}
       <div className="flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className={`gap-2 h-10 shadow-sm bg-card ${activeFiltersCount > 0 ? 'border-primary/50 text-primary' : ''}`}
-            >
-              <Filter className="w-4 h-4" />
-              <span className="hidden sm:inline">Filter</span>
-              {activeFiltersCount > 0 && (
-                <span className="flex items-center justify-center bg-primary text-primary-foreground text-3xs w-4 h-4 rounded-full ml-1">
-                  {activeFiltersCount}
-                </span>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuLabel>Project Status</DropdownMenuLabel>
-            {statuses.map((s) => (
-              <DropdownMenuCheckboxItem
-                key={s}
-                className="capitalize"
-                checked={filters.statuses.includes(s)}
-                onCheckedChange={() => toggleStatus(s)}
+        <Tooltip content="No projects available to filter" disabled={hasData}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                disabled={!hasData}
+                className={`gap-2 h-10 shadow-sm bg-card disabled:opacity-50 disabled:pointer-events-none ${activeFiltersCount > 0 ? 'border-primary/50 text-primary' : ''}`}
               >
-                {s.replace('-', ' ')}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <Filter className="w-4 h-4" />
+                <span className="hidden sm:inline">Filter</span>
+                {activeFiltersCount > 0 && (
+                  <span className="flex items-center justify-center bg-primary text-primary-foreground text-3xs w-4 h-4 rounded-full ml-1">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>Project Status</DropdownMenuLabel>
+              {statuses.map((s) => (
+                <DropdownMenuCheckboxItem
+                  key={s}
+                  className="capitalize"
+                  checked={filters.statuses.includes(s)}
+                  onCheckedChange={() => toggleStatus(s)}
+                >
+                  {s.replace('-', ' ')}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </Tooltip>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className={`gap-2 h-10 shadow-sm bg-card ${sortOption ? 'border-primary/50 text-primary' : ''}`}
-            >
-              <ArrowUpDown className="w-4 h-4" />
-              <span className="hidden sm:inline">
-                Sort {sortOption ? `: ${sortOption}` : ''}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem
-              onClick={() =>
-                onSortChange(sortOption === 'Due Date' ? null : 'Due Date')
-              }
-            >
-              Due Date {sortOption === 'Due Date' && '✓'}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() =>
-                onSortChange(sortOption === 'Progress' ? null : 'Progress')
-              }
-            >
-              Progress {sortOption === 'Progress' && '✓'}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() =>
-                onSortChange(
-                  sortOption === 'Alphabetical' ? null : 'Alphabetical'
-                )
-              }
-            >
-              Alphabetical {sortOption === 'Alphabetical' && '✓'}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Tooltip content="No projects available to sort" disabled={hasData}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                disabled={!hasData}
+                className={`gap-2 h-10 shadow-sm bg-card disabled:opacity-50 disabled:pointer-events-none ${sortOption ? 'border-primary/50 text-primary' : ''}`}
+              >
+                <ArrowUpDown className="w-4 h-4" />
+                <span className="hidden sm:inline">
+                  Sort {sortOption ? `: ${sortOption}` : ''}
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem
+                onClick={() =>
+                  onSortChange(sortOption === 'Due Date' ? null : 'Due Date')
+                }
+              >
+                Due Date {sortOption === 'Due Date' && '✓'}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  onSortChange(sortOption === 'Progress' ? null : 'Progress')
+                }
+              >
+                Progress {sortOption === 'Progress' && '✓'}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  onSortChange(
+                    sortOption === 'Alphabetical' ? null : 'Alphabetical'
+                  )
+                }
+              >
+                Alphabetical {sortOption === 'Alphabetical' && '✓'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </Tooltip>
 
         {isFiltering && (
           <Button

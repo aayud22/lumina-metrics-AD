@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { Button, ErrorState } from '@/components/ui';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ActivityTable } from '@/components/dashboard/ActivityTable';
 import { KPICard, RevenueChart, UserGrowthChart } from '@/components/dashboard';
 import { DashboardSkeleton } from '@/components/dashboard/skeletons';
@@ -86,6 +85,19 @@ const DashboardPage = () => {
     );
   }
 
+  const hasRevenue = dashboardData.revenueTrend.length > 0;
+  const hasGrowth = dashboardData.userGrowth.length > 0;
+  const hasActivity = dashboardData.recentActivity.length > 0;
+  const maxRevenue = hasRevenue
+    ? Math.max(...dashboardData.revenueTrend.map((d) => d.value), 1)
+    : 1;
+  const maxGrowth = hasGrowth
+    ? Math.max(...dashboardData.userGrowth.map((d) => d.value), 1)
+    : 1;
+  const failedCount = dashboardData.recentActivity.filter(
+    (t) => t.status === 'Failed'
+  ).length;
+
   return (
     <div className="space-y-6 pb-10">
       {/* Header Row */}
@@ -138,62 +150,70 @@ const DashboardPage = () => {
               isPositive: kpi.changeType === 'increase',
             }}
           >
-            {/* Custom Footer rendering based on index */}
-            {i === 0 && (
-              <div className="flex items-end gap-1 h-8 opacity-70">
-                {[4, 6, 5, 8, 7, 9, 10, 8, 11, 9].map((h, idx) => (
-                  <div
-                    key={idx}
-                    className="w-full bg-primary/60 rounded-t-sm"
-                    style={{ height: `${h * 10}%` }}
-                  />
-                ))}
-              </div>
-            )}
-            {i === 1 && (
-              <div className="space-y-2">
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden flex">
-                  <div className="h-full bg-primary w-65p" />
+            {i === 0 &&
+              (hasRevenue ? (
+                <div className="flex items-end gap-1 h-8 opacity-70">
+                  {dashboardData.revenueTrend.slice(-10).map((d, idx) => (
+                    <div
+                      key={idx}
+                      className="w-full bg-primary/60 rounded-t-sm"
+                      style={{
+                        height: `${Math.max(10, Math.round((d.value / maxRevenue) * 100))}%`,
+                      }}
+                    />
+                  ))}
                 </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No data available</p>
+              ))}
+            {i === 1 &&
+              (hasGrowth ? (
+                <div className="flex items-end gap-1 h-8 opacity-70">
+                  {dashboardData.userGrowth.slice(-8).map((d, idx) => (
+                    <div
+                      key={idx}
+                      className="w-full bg-primary/60 rounded-t-sm"
+                      style={{
+                        height: `${Math.max(10, Math.round((d.value / maxGrowth) * 100))}%`,
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">No data available</p>
+              ))}
+            {i === 2 &&
+              (hasActivity ? (
                 <div className="text-xs text-muted-foreground">
-                  65% of monthly goal reached
+                  <span className="text-foreground font-medium">{failedCount}</span> of{' '}
+                  {dashboardData.recentActivity.length} recent transactions refunded or failed
                 </div>
-              </div>
-            )}
-            {i === 2 && (
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  <Avatar className="w-6 h-6 border-2 border-card">
-                    <AvatarFallback className="text-4xs bg-primary/20 text-primary">
-                      JD
-                    </AvatarFallback>
-                  </Avatar>
-                  <Avatar className="w-6 h-6 border-2 border-card">
-                    <AvatarFallback className="text-4xs bg-primary/20 text-primary">
-                      SL
-                    </AvatarFallback>
-                  </Avatar>
-                  <Avatar className="w-6 h-6 border-2 border-card bg-muted text-muted-foreground">
-                    <AvatarFallback className="text-4xs">+12</AvatarFallback>
-                  </Avatar>
+              ) : (
+                <p className="text-xs text-muted-foreground">No churn data available</p>
+              ))}
+            {i === 3 &&
+              (kpi.planMix && kpi.planMix.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="flex items-end gap-1 h-8">
+                    {kpi.planMix.map((plan, idx) => (
+                      <div
+                        key={plan.label}
+                        className={`flex-1 rounded-t-sm ${idx === 0 ? 'bg-primary/60' : 'bg-primary/40'}`}
+                        style={{ height: `${plan.percentage}%` }}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex justify-between text-2xs text-muted-foreground font-medium">
+                    {kpi.planMix.map((plan) => (
+                      <span key={plan.label}>
+                        {plan.label} {plan.percentage}%
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <span className="text-2xs text-muted-foreground leading-tight max-w-25">
-                  Recently lost subscribers
-                </span>
-              </div>
-            )}
-            {i === 3 && (
-              <div className="space-y-2">
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden flex">
-                  <div className="h-full bg-primary/40 w-42p" />
-                  <div className="h-full bg-primary w-58p" />
-                </div>
-                <div className="flex justify-between text-2xs text-muted-foreground font-medium">
-                  <span>Basic: 42%</span>
-                  <span className="text-foreground">Pro: 58%</span>
-                </div>
-              </div>
-            )}
+              ) : !hasRevenue ? (
+                <p className="text-xs text-muted-foreground">No data available</p>
+              ) : null)}
           </KPICard>
         ))}
       </div>

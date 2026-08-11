@@ -20,6 +20,8 @@ interface ProjectColumnProps {
   projects: ProjectItem[];
   onEditSection?: (id: string, newTitle: string) => void;
   onDeleteSection?: (id: string) => void;
+  onEditProject?: (id: string, updated: Partial<ProjectItem>) => void;
+  onDeleteProject?: (id: string) => void;
 }
 
 export const ProjectColumn = ({
@@ -27,6 +29,8 @@ export const ProjectColumn = ({
   projects,
   onEditSection,
   onDeleteSection,
+  onEditProject,
+  onDeleteProject,
 }: ProjectColumnProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(column.title);
@@ -124,7 +128,13 @@ export const ProjectColumn = ({
               }`}
             >
               {projects.map((project, index) => (
-                <ProjectCard key={project.id} project={project} index={index} />
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  index={index}
+                  onEditProject={onEditProject}
+                  onDeleteProject={onDeleteProject}
+                />
               ))}
 
               {/* Empty State */}

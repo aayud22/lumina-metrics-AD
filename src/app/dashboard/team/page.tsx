@@ -66,7 +66,7 @@ const TeamPage = () => {
     return (
       <div className="flex flex-col max-w-7xl mx-auto w-full pb-10">
         <Toaster position="top-right" theme="dark" />
-        <TeamPageHeader setMembers={setMembers} />
+        <TeamPageHeader setMembers={setMembers} members={members} />
         <div className="bg-card rounded-2xl border border-border shadow-sm">
           <ErrorState
             title="Failed to load team"
@@ -83,7 +83,7 @@ const TeamPage = () => {
       <Toaster position="top-right" theme="dark" />
 
       {/* Header Area */}
-      <TeamPageHeader setMembers={setMembers} />
+      <TeamPageHeader setMembers={setMembers} members={members} />
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mt-2">

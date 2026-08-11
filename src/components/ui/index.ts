@@ -16,3 +16,4 @@ export * from './empty-state';
 export * from './error-state';
 export * from './dropdown-menu';
 export * from './confirm-delete-modal';
+export * from './Tooltip';

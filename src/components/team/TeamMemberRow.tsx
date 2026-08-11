@@ -13,6 +13,7 @@ import { MoreVertical, User, Edit, UserX, Trash2 } from 'lucide-react';
 import { ConfirmDeleteModal } from '@/components/ui/confirm-delete-modal';
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button } from '@/components/ui';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
+import { EditMemberModal } from './EditMemberModal';
 
 interface TeamMemberRowProps {
   member: TeamMember;
@@ -20,8 +21,8 @@ interface TeamMemberRowProps {
 }
 
 export const TeamMemberRow: React.FC<TeamMemberRowProps> = ({ member, setMembers }) => {
-
   const [isRemoveModalOpen, setIsRemoveModalOpen] = React.useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
 
   const handleDeactivate = async () => {
     try {
@@ -108,7 +109,10 @@ export const TeamMemberRow: React.FC<TeamMemberRowProps> = ({ member, setMembers
               <DropdownMenuItem className="cursor-pointer focus:bg-muted text-xs gap-2">
                 <User className="w-3.5 h-3.5 text-muted-foreground" /> View Profile
               </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer focus:bg-muted text-xs gap-2">
+              <DropdownMenuItem 
+                onClick={() => setIsEditModalOpen(true)}
+                className="cursor-pointer focus:bg-muted text-xs gap-2"
+              >
                 <Edit className="w-3.5 h-3.5 text-muted-foreground" /> Edit Member
               </DropdownMenuItem>
               
@@ -144,6 +148,13 @@ export const TeamMemberRow: React.FC<TeamMemberRowProps> = ({ member, setMembers
         onConfirm={handleRemove}
         title="Remove Member"
         message={`Are you sure you want to remove ${member.name} from the team? This action cannot be undone.`}
+      />
+
+      <EditMemberModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        member={member}
+        setMembers={setMembers}
       />
     </>
   );

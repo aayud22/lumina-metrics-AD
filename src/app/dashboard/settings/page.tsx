@@ -36,11 +36,11 @@ const SettingsPage = () => {
             bio: data.bio || '',
             phoneNumber: data.phoneNumber || '',
             timezone: data.timezone || defaultSettingsValues.timezone,
-            notifyWeeklyDigest: defaultSettingsValues.notifyWeeklyDigest,
-            notifyNewProject: defaultSettingsValues.notifyNewProject,
-            notifyBilling: defaultSettingsValues.notifyBilling,
-            notifyMentions: defaultSettingsValues.notifyMentions,
-            compactMode: defaultSettingsValues.compactMode,
+            notifyWeeklyDigest: data.notifyWeeklyDigest !== undefined ? data.notifyWeeklyDigest : true,
+            notifyNewProject: data.notifyNewProject !== undefined ? data.notifyNewProject : true,
+            notifyBilling: data.notifyBilling !== undefined ? data.notifyBilling : true,
+            notifyMentions: data.notifyMentions !== undefined ? data.notifyMentions : true,
+            compactMode: data.compactMode !== undefined ? data.compactMode : false,
             currentPassword: '',
             newPassword: '',
             confirmPassword: '',
@@ -92,11 +92,11 @@ const SettingsPage = () => {
                     bio: data.bio || '',
                     phoneNumber: data.phoneNumber || '',
                     timezone: data.timezone || defaultSettingsValues.timezone,
-                    notifyWeeklyDigest: defaultSettingsValues.notifyWeeklyDigest,
-                    notifyNewProject: defaultSettingsValues.notifyNewProject,
-                    notifyBilling: defaultSettingsValues.notifyBilling,
-                    notifyMentions: defaultSettingsValues.notifyMentions,
-                    compactMode: defaultSettingsValues.compactMode,
+                    notifyWeeklyDigest: data.notifyWeeklyDigest !== undefined ? data.notifyWeeklyDigest : true,
+                    notifyNewProject: data.notifyNewProject !== undefined ? data.notifyNewProject : true,
+                    notifyBilling: data.notifyBilling !== undefined ? data.notifyBilling : true,
+                    notifyMentions: data.notifyMentions !== undefined ? data.notifyMentions : true,
+                    compactMode: data.compactMode !== undefined ? data.compactMode : false,
                     currentPassword: '',
                     newPassword: '',
                     confirmPassword: '',
@@ -111,17 +111,21 @@ const SettingsPage = () => {
     );
   }
 
-  const onSubmit = async (data: SettingsFormValues) => {
+  const onSubmit = async (values: SettingsFormValues) => {
     try {
       const res = await fetch(API_ENDPOINTS.profile, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(values),
       });
       if (res.ok) {
         toast.success('Settings saved successfully.');
+        methods.setValue('currentPassword', '');
+        methods.setValue('newPassword', '');
+        methods.setValue('confirmPassword', '');
       } else {
-        toast.error('Failed to save settings.');
+        const errorData = await res.json().catch(() => ({}));
+        toast.error(errorData.error || 'Failed to save settings.');
       }
     } catch {
       toast.error('Failed to save settings.');

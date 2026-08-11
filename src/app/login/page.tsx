@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Eye, EyeOff, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROUTES } from '@/constants/routes';
+import { ViewDemoButton } from '@/components/auth/view-demo-button';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -283,6 +284,8 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+
+          <ViewDemoButton />
 
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}

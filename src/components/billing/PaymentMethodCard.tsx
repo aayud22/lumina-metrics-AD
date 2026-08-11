@@ -1,14 +1,27 @@
 import React from 'react';
 import { CreditCard } from 'lucide-react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, EmptyState } from '@/components/ui';
 import { PaymentMethod } from '@/types/billing.types';
 import { formatCardExpiry } from '@/utils/billing.utils';
 
 interface PaymentMethodCardProps {
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
 }
 
 export const PaymentMethodCard: React.FC<PaymentMethodCardProps> = ({ paymentMethod }) => {
+  if (!paymentMethod) {
+    return (
+      <Card className="flex flex-col bg-card border-border p-6 h-full justify-center">
+        <h3 className="text-15 font-bold text-foreground mb-4">Active Payment Method</h3>
+        <EmptyState
+          icon={CreditCard}
+          title="No payment method"
+          description="Add a payment method to manage billing for your workspace."
+        />
+      </Card>
+    );
+  }
+
   return (
     <Card className="flex flex-col bg-card border-border p-6 h-full justify-center">
       <h3 className="text-15 font-bold text-foreground mb-4">Active Payment Method</h3>

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createHash, randomBytes } from 'crypto';
+import { isDemoActive } from '@/lib/demo';
+import { createDemoApiKey, demoApiKeys } from '@/lib/demo-data';
 
 function hashKey(key: string): string {
   return createHash('sha256').update(key).digest('hex');
@@ -11,6 +13,7 @@ export async function GET() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoApiKeys);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -43,6 +46,13 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) {
+        // Demo Mode: generate a fake key client-side, never persist it.
+        const body = (await request.json().catch(() => ({}))) as { name?: string };
+        return NextResponse.json(createDemoApiKey(body.name || 'API Key'), {
+          status: 201,
+        });
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

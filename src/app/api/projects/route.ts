@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { ProjectPriority } from '@/types/project.types';
+import { isDemoActive } from '@/lib/demo';
+import { demoProjects } from '@/lib/demo-data';
 
 interface AssigneeInput {
   id?: string;
@@ -14,6 +16,7 @@ export async function GET() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoProjects);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -80,6 +83,32 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) {
+        // Demo Mode: never write — echo a plausible created project instead.
+        const body = (await request.json().catch(() => ({}))) as {
+          name?: string;
+          description?: string;
+          priority?: ProjectPriority;
+          team?: { id?: string; name: string; initials?: string; avatarUrl?: string }[];
+        };
+        const id = `proj-${Date.now()}`;
+        return NextResponse.json(
+          {
+            project: {
+              id,
+              name: body.name?.trim() || 'Untitled Project',
+              description: body.description?.trim() || '',
+              status: 'pending',
+              priority: body.priority || 'medium',
+              progress: 0,
+              dueDate: null,
+              team: body.team || [],
+              columnId: 'pending',
+            },
+          },
+          { status: 201 }
+        );
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -20,13 +20,22 @@ import { sidebarNavItems } from '@/constants/navigation';
 import { useUser } from '@/hooks/useUser';
 import { ROUTES } from '@/constants/routes';
 import { Search, Sun, Moon, User, Settings, LogOut } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export const Header = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
-  const { displayName, email, initials, avatarUrl, signOut } = useUser();
-  
+  const { displayName, email, initials, avatarUrl, signOut, isDemo } = useUser();
+
+  const handleProfileClick = () => {
+    if (isDemo) {
+      toast('Available after signup');
+      return;
+    }
+    router.push(ROUTES.profile.settings);
+  };
+
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -151,14 +160,14 @@ export const Header = () => {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => router.push(ROUTES.profile.settings)}
+              onClick={handleProfileClick}
             >
               <User className="mr-2 h-4 w-4" />
               <span>Profile / Account</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => router.push(ROUTES.profile.settings)}
+              onClick={handleProfileClick}
             >
               <Settings className="mr-2 h-4 w-4" />
               <span>Settings</span>
@@ -169,7 +178,7 @@ export const Header = () => {
               onClick={signOut}
             >
               <LogOut className="mr-2 h-4 w-4" />
-              <span>Log out</span>
+              <span>{isDemo ? 'Exit Demo' : 'Log out'}</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

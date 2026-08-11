@@ -44,6 +44,34 @@ export default function ProjectDetailsPage() {
     return () => { cancelled = true; };
   }, [id]);
 
+  const handleUpdateProject = (updatedFields: any) => {
+    const statusMap: Record<string, 'PENDING' | 'ON GOING' | 'COMPLETED'> = {
+      'pending': 'PENDING',
+      'in-progress': 'ON GOING',
+      'completed': 'COMPLETED',
+    };
+
+    setProject((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        name: updatedFields.name,
+        description: updatedFields.description,
+        priority: updatedFields.priority,
+        status: statusMap[updatedFields.status] || prev.status,
+        progress: updatedFields.progress,
+        team: updatedFields.team.map((t: any) => ({
+          id: t.id,
+          name: t.name,
+          email: t.email || '',
+          avatarUrl: t.avatarUrl,
+          initials: t.initials || t.name.slice(0, 2).toUpperCase()
+        })),
+        totalMembers: updatedFields.team.length,
+      };
+    });
+  };
+
   if (isLoading) {
     return <DashboardSkeleton />;
   }
@@ -86,7 +114,7 @@ export default function ProjectDetailsPage() {
 
       <div className="flex flex-col gap-6">
         {/* Main Project Header Card */}
-        <ProjectHeader project={project} />
+        <ProjectHeader project={project} onUpdate={handleUpdateProject} />
 
         {/* Bento Box Grid Area */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

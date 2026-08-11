@@ -1,6 +1,6 @@
 import React from 'react';
 import { toast } from 'react-hot-toast';
-import { Card, Button, Badge, EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import { Card, Button, Badge, EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tooltip } from '@/components/ui';
 import { Download, FileText, Filter } from 'lucide-react';
 import { Invoice, InvoiceStatus } from '@/types/billing.types';
 import { formatCurrency, formatDate } from '@/utils/billing.utils';
@@ -51,12 +51,25 @@ export const InvoiceHistoryTable: React.FC<InvoiceHistoryTableProps> = ({ invoic
       <div className="flex flex-col sm:flex-row sm:items-center justify-between p-6 border-b border-border/50 gap-4 sm:gap-0">
         <h3 className="text-lg font-bold text-foreground whitespace-nowrap">Invoice History</h3>
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
-          <Button variant="outline" className="h-9 bg-transparent border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground whitespace-nowrap">
-            <Filter className="w-4 h-4 mr-2" /> Filter
-          </Button>
-          <Button variant="outline" onClick={handleExport} className="h-9 bg-transparent border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground whitespace-nowrap">
-            <Download className="w-4 h-4 mr-2" /> Export CSV
-          </Button>
+          <Tooltip content="No data available to filter" disabled={invoices.length > 0}>
+            <Button
+              variant="outline"
+              disabled={invoices.length === 0}
+              className="h-9 bg-transparent border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none"
+            >
+              <Filter className="w-4 h-4 mr-2" /> Filter
+            </Button>
+          </Tooltip>
+          <Tooltip content="No data available to export" disabled={invoices.length > 0}>
+            <Button
+              variant="outline"
+              onClick={handleExport}
+              disabled={invoices.length === 0}
+              className="h-9 bg-transparent border-border/80 text-muted-foreground hover:bg-muted hover:text-foreground whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none"
+            >
+              <Download className="w-4 h-4 mr-2" /> Export CSV
+            </Button>
+          </Tooltip>
         </div>
       </div>
 

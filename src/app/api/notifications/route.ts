@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { isDemoActive } from '@/lib/demo';
+import { demoNotifications } from '@/lib/demo-data';
 
 function formatTimeAgo(dateStr: string): string {
   const now = new Date();
@@ -19,6 +21,7 @@ export async function GET() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoNotifications);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -49,6 +52,7 @@ export async function PATCH() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json({ success: true });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -71,6 +75,7 @@ export async function DELETE() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json({ success: true });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

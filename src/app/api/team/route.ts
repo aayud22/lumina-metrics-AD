@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { TeamRole } from '@/types/team.types';
+import { isDemoActive } from '@/lib/demo';
+import { demoTeamActivity, demoTeamMembers } from '@/lib/demo-data';
 
 function formatTimeAgo(dateStr: string): string {
   const now = new Date();
@@ -29,6 +31,9 @@ export async function GET() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) {
+        return NextResponse.json({ members: demoTeamMembers, activity: demoTeamActivity });
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -78,6 +83,34 @@ export async function POST(request: Request) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) {
+        // Demo Mode: never write — echo a plausible invited member instead.
+        const body = (await request.json().catch(() => ({}))) as TeamMemberInput;
+        const name = body.name?.trim() || body.email?.split('@')[0] || 'New Member';
+        const initials = name
+          .split(' ')
+          .map((part) => part[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+        return NextResponse.json(
+          {
+            member: {
+              id: `u-${Date.now()}`,
+              name,
+              title: body.title?.trim() || 'New Member',
+              role: body.role || 'VIEWER',
+              status: 'Offline',
+              statusContext: 'Invite sent just now',
+              avatarUrl: null,
+              initials,
+              accountStatus: 'pending',
+              lastActiveDate: new Date().toISOString(),
+            },
+          },
+          { status: 201 }
+        );
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -149,6 +182,7 @@ export async function PATCH(request: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json({ success: true });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -164,6 +198,7 @@ export async function PATCH(request: NextRequest) {
       accountStatus?: 'active' | 'pending' | 'deactivated';
       status?: string;
       statusContext?: string;
+      name?: string;
     };
 
     const updates: Record<string, unknown> = {};
@@ -172,6 +207,16 @@ export async function PATCH(request: NextRequest) {
     if (body.accountStatus) updates.account_status = body.accountStatus;
     if (body.status) updates.status = body.status;
     if (typeof body.statusContext === 'string') updates.status_context = body.statusContext;
+    if (body.name) {
+      updates.name = body.name.trim();
+      updates.initials = body.name
+        .trim()
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
+    }
 
     const { error } = await supabase
       .from('team_members')
@@ -192,6 +237,7 @@ export async function DELETE(request: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json({ success: true });
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

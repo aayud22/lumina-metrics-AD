@@ -1,13 +1,26 @@
 import React from 'react';
-import { Card } from '@/components/ui';
+import { Card, EmptyState } from '@/components/ui';
 import { UsageMetrics } from '@/types/billing.types';
 import { calculateUsagePercentage, formatNumberWithCommas, formatCompactNumber } from '@/utils/billing.utils';
+import { Gauge } from 'lucide-react';
 
 interface UsageMetricsCardProps {
-  usage: UsageMetrics;
+  usage: UsageMetrics | null;
 }
 
 export const UsageMetricsCard: React.FC<UsageMetricsCardProps> = ({ usage }) => {
+  if (!usage) {
+    return (
+      <Card className="flex flex-col bg-card border-border p-6 h-full justify-center">
+        <EmptyState
+          icon={Gauge}
+          title="No usage data"
+          description="API consumption and team seat usage will appear here once your workspace starts generating activity."
+        />
+      </Card>
+    );
+  }
+
   const apiPercentage = calculateUsagePercentage(usage.apiCalls, usage.apiLimit);
   const seatsPercentage = calculateUsagePercentage(usage.seatsUsed, usage.seatsLimit);
   const remainingSeats = usage.seatsLimit - usage.seatsUsed;

@@ -1,90 +1,68 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { isDemoActive } from '@/lib/demo';
+import { demoBilling } from '@/lib/demo-data';
+import type { InvoiceStatus, SubscriptionTier } from '@/types/billing.types';
 
 export async function GET() {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoBilling);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get or create the user's subscription
-    let { data: subscription } = await supabase
+    // Read-only: return exactly what the user has. When there is no row yet,
+    // the matching field is `null` so the UI can render a proper empty state.
+    // Never create default plans / usage / payment methods on read.
+    const subscriptionResult = await supabase
       .from('subscriptions')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (!subscription) {
-      const nextBillingDate = new Date();
-      nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
-      const { data: newSub, error: subError } = await supabase
-        .from('subscriptions')
-        .insert({
-          user_id: user.id,
-          tier: 'ENTERPRISE',
-          name: 'Enterprise Growth',
-          price: 499,
-          interval: 'mo',
-          next_billing_date: nextBillingDate.toISOString(),
-          seats_included: 50,
-          api_credits: 1000000,
-          storage_gb: 500,
-        })
-        .select()
-        .single();
-      if (subError) throw subError;
-      subscription = newSub;
-    }
-
-    // Get or create usage metrics
-    let { data: usage } = await supabase
+    const usageResult = await supabase
       .from('usage_metrics')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (!usage) {
-      const { data: newUsage, error: usageError } = await supabase
-        .from('usage_metrics')
-        .insert({
-          user_id: user.id,
-          api_calls: 0,
-          api_limit: subscription?.api_credits || 1000,
-          seats_used: 0,
-          seats_limit: subscription?.seats_included || 1,
-        })
-        .select()
-        .single();
-      if (usageError) throw usageError;
-      usage = newUsage;
-    }
-
-    // Get or create payment method
-    let { data: paymentMethod } = await supabase
+    const paymentResult = await supabase
       .from('payment_methods')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (!paymentMethod) {
-      const { data: newPm, error: pmError } = await supabase
-        .from('payment_methods')
-        .insert({
-          user_id: user.id,
-          type: 'card',
-          last4: '4242',
-          expiry_month: 12,
-          expiry_year: 26,
-        })
-        .select()
-        .single();
-      if (pmError) throw pmError;
-      paymentMethod = newPm;
+    let subscription = subscriptionResult.data ?? null;
+    let usage = usageResult.data ?? null;
+    let paymentMethod = paymentResult.data ?? null;
+
+    // The old "get or create" logic (removed) auto-provisioned a placeholder
+    // "Enterprise Growth" plan @ $499 plus usage + payment rows for accounts
+    // with no real billing data. Self-heal: when that exact legacy signature is
+    // present, purge the rows and report an empty state so a real user with no
+    // actual usage or payment method never sees fabricated billing data.
+    const isLegacyPlaceholder =
+      subscription?.tier === 'ENTERPRISE' &&
+      subscription?.name === 'Enterprise Growth' &&
+      Number(subscription?.price) === 499 &&
+      subscription?.interval === 'mo' &&
+      subscription?.seats_included === 50 &&
+      subscription?.api_credits === 1000000 &&
+      subscription?.storage_gb === 500;
+
+    if (isLegacyPlaceholder) {
+      await Promise.all([
+        supabase.from('subscriptions').delete().eq('user_id', user.id),
+        supabase.from('usage_metrics').delete().eq('user_id', user.id),
+        supabase.from('payment_methods').delete().eq('user_id', user.id),
+      ]);
+      subscription = null;
+      usage = null;
+      paymentMethod = null;
     }
 
-    // Get invoices for the logged-in user only
     const { data: invoices, error: invoicesError } = await supabase
       .from('invoices')
       .select('*')
@@ -93,35 +71,41 @@ export async function GET() {
     if (invoicesError) throw invoicesError;
 
     return NextResponse.json({
-      plan: subscription ? {
-        id: subscription.id,
-        tier: subscription.tier,
-        name: subscription.name,
-        price: subscription.price,
-        interval: subscription.interval,
-        nextBillingDate: subscription.next_billing_date,
-        seatsIncluded: subscription.seats_included,
-        apiCredits: subscription.api_credits,
-        storageGB: subscription.storage_gb,
-      } : null,
-      usage: usage ? {
-        apiCalls: usage.api_calls,
-        apiLimit: usage.api_limit,
-        seatsUsed: usage.seats_used,
-        seatsLimit: usage.seats_limit,
-      } : null,
-      paymentMethod: paymentMethod ? {
-        id: paymentMethod.id,
-        type: paymentMethod.type,
-        last4: paymentMethod.last4,
-        expiryMonth: paymentMethod.expiry_month,
-        expiryYear: paymentMethod.expiry_year,
-      } : null,
+      plan: subscription
+        ? {
+            id: subscription.id,
+            tier: subscription.tier as SubscriptionTier,
+            name: subscription.name,
+            price: Number(subscription.price),
+            interval: subscription.interval as 'mo' | 'yr',
+            nextBillingDate: subscription.next_billing_date ?? null,
+            seatsIncluded: subscription.seats_included,
+            apiCredits: subscription.api_credits,
+            storageGB: subscription.storage_gb,
+          }
+        : null,
+      usage: usage
+        ? {
+            apiCalls: usage.api_calls,
+            apiLimit: usage.api_limit,
+            seatsUsed: usage.seats_used,
+            seatsLimit: usage.seats_limit,
+          }
+        : null,
+      paymentMethod: paymentMethod
+        ? {
+            id: paymentMethod.id,
+            type: paymentMethod.type,
+            last4: paymentMethod.last4,
+            expiryMonth: paymentMethod.expiry_month,
+            expiryYear: paymentMethod.expiry_year,
+          }
+        : null,
       invoices: (invoices || []).map((inv) => ({
         id: inv.id,
         invoiceNumber: inv.invoice_number,
-        status: inv.status,
-        amount: inv.amount,
+        status: inv.status as InvoiceStatus,
+        amount: Number(inv.amount),
         billingDate: inv.billing_date,
         downloadUrl: inv.download_url,
       })),

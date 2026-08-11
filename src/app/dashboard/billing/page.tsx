@@ -20,6 +20,27 @@ const BillingPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
+  const loadBilling = () => {
+    setIsLoading(true);
+    setHasError(false);
+
+    fetch(API_ENDPOINTS.billing)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load billing');
+        return res.json();
+      })
+      .then((data) => {
+        setBillingData({
+          plan: data.plan ?? null,
+          usage: data.usage ?? null,
+          paymentMethod: data.paymentMethod ?? null,
+          invoices: data.invoices || [],
+        });
+      })
+      .catch(() => setHasError(true))
+      .finally(() => setIsLoading(false));
+  };
+
   useEffect(() => {
     let cancelled = false;
 
@@ -29,14 +50,11 @@ const BillingPage = () => {
         return res.json();
       })
       .then((data) => {
-        if (!cancelled && data.plan) {
+        if (!cancelled) {
           setBillingData({
-            plan: {
-              ...data.plan,
-              nextBillingDate: data.plan.nextBillingDate || new Date().toISOString(),
-            },
-            usage: data.usage,
-            paymentMethod: data.paymentMethod,
+            plan: data.plan ?? null,
+            usage: data.usage ?? null,
+            paymentMethod: data.paymentMethod ?? null,
             invoices: data.invoices || [],
           });
         }
@@ -63,30 +81,7 @@ const BillingPage = () => {
           <ErrorState
             title="Failed to load billing"
             description="We could not load your billing information. Please try again."
-            onRetry={() => {
-              setIsLoading(true);
-              setHasError(false);
-              fetch(API_ENDPOINTS.billing)
-                .then((res) => {
-                  if (!res.ok) throw new Error('Failed to load billing');
-                  return res.json();
-                })
-                .then((data) => {
-                  if (data.plan) {
-                    setBillingData({
-                      plan: {
-                        ...data.plan,
-                        nextBillingDate: data.plan.nextBillingDate || new Date().toISOString(),
-                      },
-                      usage: data.usage,
-                      paymentMethod: data.paymentMethod,
-                      invoices: data.invoices || [],
-                    });
-                  }
-                })
-                .catch(() => setHasError(true))
-                .finally(() => setIsLoading(false));
-            }}
+            onRetry={loadBilling}
           />
         </div>
       </div>

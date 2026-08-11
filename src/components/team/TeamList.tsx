@@ -5,7 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, Tooltip } from '@/components/ui';
 import { TeamMemberRow } from './TeamMemberRow';
 import { TeamMember } from '@/types/team.types';
 import { ChevronDown, Check, ListFilter } from 'lucide-react';
@@ -22,6 +22,7 @@ type SortType = 'recently_active' | 'name_asc' | 'name_desc';
 export const TeamList: React.FC<TeamListProps> = ({ members, setMembers }) => {
   const [activeTab, setActiveTab] = useState<TabType>('active');
   const [sortOption, setSortOption] = useState<SortType>('recently_active');
+  const hasData = members && members.length > 0;
 
   const counts = {
     active: members.filter(m => m.accountStatus === 'active').length,
@@ -59,46 +60,53 @@ export const TeamList: React.FC<TeamListProps> = ({ members, setMembers }) => {
           <span className="text-15 text-muted-foreground font-medium">{counts.active} Active Members</span>
         </div>
         
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-muted/50 -mr-2">
-              <ListFilter className="w-6 h-6" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 bg-card border-border">
-            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Filter View
-            </div>
-            <DropdownMenuItem onClick={() => setActiveTab('active')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
-              Active Members
-              {activeTab === 'active' && <Check className="w-4 h-4 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setActiveTab('pending')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
-              Pending Invites
-              {activeTab === 'pending' && <Check className="w-4 h-4 text-primary" />}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setActiveTab('deactivated')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
-              Deactivated
-              {activeTab === 'deactivated' && <Check className="w-4 h-4 text-primary" />}
-            </DropdownMenuItem>
-
-            <div className="my-1 h-px bg-border" />
-
-            <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Sort By
-            </div>
-            {(Object.keys(sortLabels) as SortType[]).map((key) => (
-              <DropdownMenuItem 
-                key={key}
-                onClick={() => setSortOption(key)}
-                className="flex items-center justify-between text-xs text-foreground cursor-pointer focus:bg-muted"
+        <Tooltip content="No data available to filter" disabled={hasData}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={!hasData}
+                className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-muted/50 -mr-2 disabled:opacity-50 disabled:pointer-events-none"
               >
-                {sortLabels[key]}
-                {sortOption === key && <Check className="w-4 h-4 text-primary" />}
+                <ListFilter className="w-6 h-6" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 bg-card border-border">
+              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Filter View
+              </div>
+              <DropdownMenuItem onClick={() => setActiveTab('active')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
+                Active Members
+                {activeTab === 'active' && <Check className="w-4 h-4 text-primary" />}
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuItem onClick={() => setActiveTab('pending')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
+                Pending Invites
+                {activeTab === 'pending' && <Check className="w-4 h-4 text-primary" />}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setActiveTab('deactivated')} className="cursor-pointer focus:bg-muted flex items-center justify-between">
+                Deactivated
+                {activeTab === 'deactivated' && <Check className="w-4 h-4 text-primary" />}
+              </DropdownMenuItem>
+
+              <div className="my-1 h-px bg-border" />
+
+              <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Sort By
+              </div>
+              {(Object.keys(sortLabels) as SortType[]).map((key) => (
+                <DropdownMenuItem 
+                  key={key}
+                  onClick={() => setSortOption(key)}
+                  className="flex items-center justify-between text-xs text-foreground cursor-pointer focus:bg-muted"
+                >
+                  {sortLabels[key]}
+                  {sortOption === key && <Check className="w-4 h-4 text-primary" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </Tooltip>
       </div>
 
       {/* Tabs and Sort (Hidden on Mobile to match Image 3) */}
@@ -154,26 +162,32 @@ export const TeamList: React.FC<TeamListProps> = ({ members, setMembers }) => {
         </div>
         
         <div className="flex items-center self-start lg:self-auto">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors outline-none px-2">
-                Sort by: <span className="font-semibold text-foreground">{sortLabels[sortOption]}</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40 bg-card border-border">
-              {(Object.keys(sortLabels) as SortType[]).map((key) => (
-                <DropdownMenuItem 
-                  key={key}
-                  onClick={() => setSortOption(key)}
-                  className="flex items-center justify-between text-xs text-foreground cursor-pointer focus:bg-muted"
+          <Tooltip content="No data available to sort" disabled={hasData}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  disabled={!hasData}
+                  className="h-8 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors outline-none px-2 disabled:opacity-50 disabled:pointer-events-none"
                 >
-                  {sortLabels[key]}
-                  {sortOption === key && <Check className="w-3.5 h-3.5 text-primary" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  Sort by: <span className="font-semibold text-foreground">{sortLabels[sortOption]}</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40 bg-card border-border">
+                {(Object.keys(sortLabels) as SortType[]).map((key) => (
+                  <DropdownMenuItem 
+                    key={key}
+                    onClick={() => setSortOption(key)}
+                    className="flex items-center justify-between text-xs text-foreground cursor-pointer focus:bg-muted"
+                  >
+                    {sortLabels[key]}
+                    {sortOption === key && <Check className="w-3.5 h-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </Tooltip>
         </div>
       </div>
 

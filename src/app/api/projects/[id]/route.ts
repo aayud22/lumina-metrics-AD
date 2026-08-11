@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { ProjectStatus } from '@/types/project.types';
+import { isDemoActive } from '@/lib/demo';
+import { demoProjectDetails } from '@/lib/demo-data';
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
@@ -26,6 +28,12 @@ export async function GET(
   try {
     const supabase = await createClient();
     const { id } = await params;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoProjectDetails);
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     const { data: project, error: projectError } = await supabase
       .from('projects')
@@ -68,6 +76,9 @@ export async function GET(
       dueDate: formatDate(project.due_date),
       totalMembers: team.length,
       status: statusMap[project.status] || 'PENDING',
+      priority: project.priority || 'medium',
+      description: project.description || '',
+      progress: project.progress || 0,
       stats: {
         daysLeft: computeDaysLeft(project.status, project.due_date),
         totalTasks: (milestones || []).length,
@@ -96,6 +107,9 @@ export async function PATCH(
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) {
+        return NextResponse.json({ success: true });
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -107,6 +121,7 @@ export async function PATCH(
       name?: string;
       description?: string;
       priority?: string;
+      team?: { id?: string; name: string; initials?: string; avatarUrl?: string }[];
     };
 
     const updates: Record<string, unknown> = {};
@@ -121,6 +136,55 @@ export async function PATCH(
     const { error } = await supabase
       .from('projects')
       .update(updates)
+      .eq('id', id)
+      .eq('owner_id', user.id);
+
+    if (error) throw error;
+
+    if (body.team) {
+      const { error: deleteError } = await supabase
+        .from('project_assignees')
+        .delete()
+        .eq('project_id', id);
+      if (deleteError) throw deleteError;
+
+      if (body.team.length > 0) {
+        const rows = body.team.map((assignee) => ({
+          project_id: id,
+          assignee_name: assignee.name,
+          assignee_initials: assignee.initials || assignee.name.slice(0, 2).toUpperCase(),
+          assignee_avatar_url: assignee.avatarUrl || null,
+        }));
+        const { error: insertError } = await supabase
+          .from('project_assignees')
+          .insert(rows);
+        if (insertError) throw insertError;
+      }
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: String(error) }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      if (await isDemoActive()) return NextResponse.json({ success: true });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id } = await params;
+
+    const { error } = await supabase
+      .from('projects')
+      .delete()
       .eq('id', id)
       .eq('owner_id', user.id);
 

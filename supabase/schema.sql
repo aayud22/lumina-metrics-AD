@@ -227,12 +227,14 @@ CREATE POLICY "Users can insert activity" ON team_activity
   FOR INSERT WITH CHECK (auth.uid() = owner_id);
 
 -- Subscriptions
-CREATE POLICY "Users can view own subscription" ON subscriptions
-  FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can view subscriptions" ON subscriptions
+  FOR SELECT USING (auth.role() = 'authenticated');
 CREATE POLICY "Users can insert own subscription" ON subscriptions
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own subscription" ON subscriptions
   FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own subscription" ON subscriptions
+  FOR DELETE USING (auth.uid() = user_id);
 
 -- Usage Metrics
 CREATE POLICY "Users can view own usage" ON usage_metrics
@@ -241,6 +243,8 @@ CREATE POLICY "Users can insert own usage" ON usage_metrics
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own usage" ON usage_metrics
   FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own usage" ON usage_metrics
+  FOR DELETE USING (auth.uid() = user_id);
 
 -- Payment Methods
 CREATE POLICY "Users can view own payment methods" ON payment_methods
@@ -249,8 +253,8 @@ CREATE POLICY "Users can manage own payment methods" ON payment_methods
   FOR ALL USING (auth.uid() = user_id);
 
 -- Invoices
-CREATE POLICY "Users can view own invoices" ON invoices
-  FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can view invoices" ON invoices
+  FOR SELECT USING (auth.role() = 'authenticated');
 CREATE POLICY "Users can insert own invoices" ON invoices
   FOR INSERT WITH CHECK (auth.uid() = user_id);
 

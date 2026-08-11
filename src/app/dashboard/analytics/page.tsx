@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
-import { Button, ErrorState } from '@/components/ui';
+import { Button, ErrorState, Tooltip } from '@/components/ui';
 import { KPICard } from '@/components/dashboard/KPICard';
 import { AnalyticsSkeleton } from '@/components/dashboard/skeletons';
 import {
@@ -115,13 +115,16 @@ const AnalyticsPage = () => {
               Historical
             </Button>
           </div>
-          <Button
-            variant="outline"
-            className="gap-2 rounded-xl shadow-sm border-border bg-primary/10 text-primary hover:bg-primary/20 border-transparent hover:text-primary transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export CSV</span>
-          </Button>
+          <Tooltip content="No data available to export" disabled={data.topPages.length > 0 || data.engagementOverview.length > 0}>
+            <Button
+              variant="outline"
+              disabled={!(data.topPages.length > 0 || data.engagementOverview.length > 0)}
+              className="gap-2 rounded-xl shadow-sm border-border bg-primary/10 text-primary hover:bg-primary/20 border-transparent hover:text-primary transition-colors disabled:opacity-50 disabled:pointer-events-none"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export CSV</span>
+            </Button>
+          </Tooltip>
         </div>
       </div>
 

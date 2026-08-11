@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { DashboardData } from '@/types';
+import { isDemoActive } from '@/lib/demo';
+import { demoDashboardData, demoDashboardNotifications } from '@/lib/demo-data';
+import { DEMO_USER } from '@/lib/demo-constants';
 
 type DashboardRange = 'daily' | 'weekly' | 'monthly';
 
@@ -64,6 +67,7 @@ interface AnalyticsEventRow {
 
 interface InvoiceRow {
   id: string;
+  user_id: string | null;
   invoice_number: string;
   status: 'PAID' | 'REFUNDED' | 'PENDING';
   amount: number;
@@ -76,6 +80,19 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      // Demo Mode: serve realistic seed data without touching the database.
+      if (await isDemoActive()) {
+        return NextResponse.json({
+          user: {
+            name: DEMO_USER.name,
+            email: DEMO_USER.email,
+            avatarUrl: DEMO_USER.avatarUrl,
+            jobTitle: DEMO_USER.jobTitle,
+          },
+          notifications: demoDashboardNotifications,
+          dashboard: demoDashboardData,
+        });
+      }
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -92,24 +109,51 @@ export async function GET(request: NextRequest) {
       .from('team_members')
       .select('id');
 
+    interface SubscriptionRow {
+      user_id: string;
+      tier: string;
+      price: number | null;
+      interval: string | null;
+    }
+
+    interface ProfileRow {
+      id: string;
+      full_name: string | null;
+    }
+
+    // Fetch platform-wide invoices (without user_id filter)
     const { data: invoicesData } = await supabase
       .from('invoices')
       .select('*')
-      .eq('user_id', user.id)
       .order('billing_date', { ascending: false });
     const invoices = (invoicesData || []) as InvoiceRow[];
 
+    // Fetch platform-wide subscriptions for metrics calculation
+    const { data: allSubscriptionsData } = await supabase
+      .from('subscriptions')
+      .select('user_id, tier, price, interval');
+    const allSubscriptions = (allSubscriptionsData || []) as SubscriptionRow[];
+    const subscriptionsMap = new Map(allSubscriptions.map((s) => [s.user_id, s]));
+
+    // Fetch all profiles for transaction customer mapping
+    const { data: allProfilesData } = await supabase
+      .from('profiles')
+      .select('id, full_name');
+    const allProfiles = (allProfilesData || []) as ProfileRow[];
+    const profilesMap = new Map(allProfiles.map((p) => [p.id, p]));
+
+    // Fetch logged-in user's data for header profile and notifications
     const { data: subscription } = await supabase
       .from('subscriptions')
       .select('price, tier')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
     const { data: profile } = await supabase
       .from('profiles')
       .select('full_name, avatar_url, job_title')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     const { data: notificationsData } = await supabase
       .from('notifications')
@@ -145,7 +189,11 @@ export async function GET(request: NextRequest) {
         : 0;
 
     const activeUsers = teamData?.length || 0;
-    const avgSubscription = subscription?.price ? Number(subscription.price) : 0;
+
+    // AVG. SUBSCRIPTION = current logged-in user's own subscription price.
+    const avgSubscriptionValue = subscription?.price ? Number(subscription.price) : 0;
+    const avgSubscriptionChange = 0;
+    const planMix: Array<{ label: string; percentage: number }> = [];
 
     const kpis = [
       {
@@ -171,10 +219,11 @@ export async function GET(request: NextRequest) {
       },
       {
         title: 'AVG. SUBSCRIPTION',
-        value: formatCurrency(avgSubscription),
-        change: 0,
-        changeType: 'increase' as const,
+        value: formatCurrency(avgSubscriptionValue),
+        change: avgSubscriptionChange,
+        changeType: avgSubscriptionChange >= 0 ? ('increase' as const) : ('decrease' as const),
         icon: 'subscription',
+        planMix,
       },
     ];
 
@@ -226,21 +275,7 @@ export async function GET(request: NextRequest) {
         : [];
 
     // ---- Recent activity (from invoices) ----
-    const planName =
-      subscription?.tier === 'ENTERPRISE'
-        ? 'Enterprise'
-        : subscription?.tier === 'PRO'
-          ? 'Pro'
-          : 'Starter';
-    const displayName =
-      profile?.full_name || user.email?.split('@')[0] || 'User';
-    const initials = displayName
-      .split(' ')
-      .map((part: string) => part[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-
+    const displayName = profile?.full_name || user.email?.split('@')[0] || 'User';
     const recentActivity = invoices.slice(0, 15).map((inv) => {
       const status =
         inv.status === 'PAID'
@@ -248,14 +283,64 @@ export async function GET(request: NextRequest) {
           : inv.status === 'PENDING'
             ? ('Pending' as const)
             : ('Failed' as const);
+
+      const invProfile = inv.user_id ? profilesMap.get(inv.user_id) : null;
+      const invSub = inv.user_id ? subscriptionsMap.get(inv.user_id) : null;
+
+      let name = invProfile?.full_name || 'System Customer';
+      let email = 'customer@example.com';
+      let plan =
+        invSub?.tier === 'ENTERPRISE'
+          ? 'Enterprise'
+          : invSub?.tier === 'PRO'
+            ? 'Pro'
+            : 'Starter';
+
+      if (inv.user_id === user.id) {
+        name = profile?.full_name || user.email?.split('@')[0] || 'User';
+        email = user.email || 'user@example.com';
+        plan =
+          subscription?.tier === 'ENTERPRISE'
+            ? 'Enterprise'
+            : subscription?.tier === 'PRO'
+              ? 'Pro'
+              : 'Starter';
+      } else if (!inv.user_id) {
+        // Map seed invoices deterministically
+        if (inv.invoice_number === 'INV-2023-009') {
+          name = 'Acme Corp';
+          email = 'billing@acmecorp.com';
+          plan = 'Enterprise';
+        } else if (inv.invoice_number === 'INV-2023-008') {
+          name = 'Northwind Labs';
+          email = 'ops@northwind.io';
+          plan = 'Pro';
+        } else if (inv.invoice_number === 'INV-2023-007') {
+          name = 'Blue Peak Studio';
+          email = 'hello@bluepeak.design';
+          plan = 'Starter';
+        } else if (inv.invoice_number === 'INV-2023-006') {
+          name = 'Hyperloop Inc.';
+          email = 'team@hyperloop.dev';
+          plan = 'Pro';
+        }
+      }
+
+      const initials = name
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
+
       return {
         id: inv.id,
         customer: {
-          name: displayName,
-          email: user.email || '',
+          name,
+          email,
           initials,
         },
-        plan: planName,
+        plan,
         amount: formatCurrency(Math.abs(Number(inv.amount))),
         date: formatDateShort(inv.billing_date),
         status,

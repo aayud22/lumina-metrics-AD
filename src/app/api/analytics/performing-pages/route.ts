@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import type { TopPageItem } from '@/types';
+import { isDemoActive } from '@/lib/demo';
+import { demoPerformingPages } from '@/lib/demo-data';
 
 type AnalyticsRange = 'realtime' | 'historical';
 
@@ -16,6 +18,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
+      if (await isDemoActive()) return NextResponse.json(demoPerformingPages);
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

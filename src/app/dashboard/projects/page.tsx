@@ -142,6 +142,7 @@ const ProjectsPage = () => {
         sortOption={sortOption}
         onSortChange={setSortOption}
         onClearAll={handleClearAll}
+        projectsCount={boardData ? Object.keys(boardData.projects).length : 0}
       />
 
       <ProjectBoard

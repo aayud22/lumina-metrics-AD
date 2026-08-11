@@ -6,6 +6,7 @@ export interface KPIMetric {
   period?: string;
   icon?: string;
   trendData?: number[];
+  planMix?: Array<{ label: string; percentage: number }>;
 }
 
 export interface ChartDataPoint {
